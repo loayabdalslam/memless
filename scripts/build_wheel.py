@@ -55,7 +55,7 @@ def build_platform_wheel(platform_tag: str, binary_path: Path) -> Path:
     subprocess.run(["uv", "build", "--wheel", "--out-dir", str(base_dir)], check=True, cwd=str(ROOT))
     base_whl = next(base_dir.glob("*.whl"))
 
-    # Parse name-version from base wheel filename (e.g., memless-0.5.0-py3-none-any.whl)
+    # Parse name-version from base wheel filename (e.g., memless-0.6.0-py3-none-any.whl)
     stem = base_whl.name[: -len(".whl")]
     name_ver = stem.split("-py3-none-any")[0]
     new_tag = f"py3-none-{platform_tag}"

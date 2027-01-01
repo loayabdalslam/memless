@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "memless"
-version = "0.5.0"
+version = "0.6.0"
 description = "Blood-powered, hyper-compressed Agentic Graph Database with GraphDSL, Memory Palace, Distributed Sharding, bi-temporal memory, branching, and MCP server."
 readme = "README.md"
 requires-python = ">=3.11"

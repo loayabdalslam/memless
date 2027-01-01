@@ -1,0 +1,316 @@
+/* =====================================================================
+   MEMLESS × BLOOD VISUAL IDENTITY SYSTEM (shared across /, /studio, /docs)
+   Stark near-black (#090909), bone white (#f7f1ed), crimson (#ff1739),
+   dithered halftone dots, diagonal ink hatches, rubber-stamp ink texture,
+   animated blood-drop pulses, and crisp monospace groove bars.
+   ===================================================================== */
+
+:root {
+  --bg: #090909;
+  --bg-deep: #050505;
+  --bg-elev: #0e0c0d;
+  --bg-card: #121011;
+  --bg-card-2: #171315;
+  --paper: #090909;
+  --paper-soft: #110e0f;
+  --ink: #f7f1ed;
+  --ink-soft: #d7cbc7;
+  --muted: #8f8481;
+  --dim: #5e5553;
+  --hairline: rgba(255, 221, 212, 0.12);
+  --rule: rgba(255, 221, 212, 0.11);
+  --rule-strong: rgba(255, 221, 212, 0.24);
+  --blood: #ff1739;
+  --blood-red: #ed2344;
+  --blood-bright: #ff4157;
+  --blood-soft: #ff7c83;
+  --blood-pale: #ffddd4;
+  --blood-deep: #860322;
+  --blood-wine: #4a0415;
+  --blood-glow: rgba(255, 23, 57, 0.18);
+  --win-bg: rgba(255, 23, 57, 0.085);
+  --win-border: rgba(255, 23, 57, 0.38);
+  --blue: #ff1739;
+  --blue-hover: #ff4157;
+  --green: #22c55e;
+  --purple: #ff7c83;
+  --amber: #ff9c59;
+  --ink-x: 75%;
+  --ink-y: 12%;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-kick: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --maxw: 1180px;
+}
+
+/* Signature diagonal ink hatches (inspired by blood-lang.org) */
+.blood-hatch-red {
+  background: repeating-linear-gradient(135deg, #ff2541 0 2px, transparent 2px 6px);
+}
+.blood-hatch-loss {
+  background: repeating-linear-gradient(-45deg, #3c3638, #3c3638 2px, #161415 2px, #161415 5px);
+}
+.blood-divider {
+  height: 7px;
+  width: 100%;
+  border-block: 1px solid var(--rule);
+  background: repeating-linear-gradient(135deg, rgba(255, 37, 65, 0.38) 0 2px, transparent 2px 7px);
+}
+
+/* Global dithered dot field + cursor-reactive crimson radial glow */
+body.blood-sheet {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  position: relative;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+body.blood-sheet::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(rgba(255, 221, 212, 0.05) 1px, transparent 1px),
+    radial-gradient(ellipse 900px 560px at var(--ink-x) var(--ink-y), rgba(255, 23, 57, 0.16), transparent 62%),
+    radial-gradient(circle at 12% 48%, rgba(134, 3, 34, 0.14), transparent 38%),
+    repeating-linear-gradient(135deg, rgba(10, 10, 10, 0.22) 0px, rgba(10, 10, 10, 0.22) 1px, transparent 1px, transparent 3px);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* Ambient blood drop canvas layer */
+#bloodDropsCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+/* Keyframes */
+@keyframes mb-drop-kick {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 18px rgba(255, 23, 57, 0.3)); }
+  14% { transform: translateY(5px) scale(1.06, 0.94); filter: drop-shadow(0 0 38px rgba(255, 23, 57, 0.65)); }
+  28% { transform: translateY(-2px) scale(0.97, 1.04); filter: drop-shadow(0 0 24px rgba(237, 35, 68, 0.42)); }
+}
+@keyframes mb-dot-ping {
+  0% { box-shadow: 0 0 0 0 rgba(255, 23, 57, 0.75); }
+  72% { box-shadow: 0 0 0 9px rgba(255, 23, 57, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 23, 57, 0); }
+}
+@keyframes mb-drip {
+  0% { transform: translateY(-4px) scaleY(0.8); opacity: 0; }
+  25% { opacity: 1; transform: translateY(0) scaleY(1); }
+  85% { opacity: 0.95; transform: translateY(22px) scaleY(1.15); }
+  100% { transform: translateY(34px) scale(0.6); opacity: 0; }
+}
+@keyframes mb-stamp-kick {
+  0% { transform: scale(1); }
+  38% { transform: scale(0.94) rotate(-0.8deg); }
+  72% { transform: scale(1.04) rotate(0.35deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes mb-ink-sweep {
+  from { transform: scaleX(0); transform-origin: left center; }
+  to { transform: scaleX(1); transform-origin: left center; }
+}
+@keyframes mb-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Unified Corner Bar / Topbar across EVERY page */
+.mb-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(9, 9, 9, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rule);
+}
+.mb-topbar-inner {
+  width: min(var(--maxw), calc(100% - 40px));
+  margin: 0 auto;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.mb-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+.mb-brand svg { width: 24px; height: 24px; flex: 0 0 auto; }
+.mb-brand:hover svg { animation: mb-drop-kick 1.2s var(--ease) infinite; }
+.mb-brand em { font-style: normal; color: var(--blood); }
+.mb-ver {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--blood-soft);
+  border: 1px solid var(--win-border);
+  background: var(--win-bg);
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.mb-corner {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(18, 16, 17, 0.88);
+}
+.mb-corner-link {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 12px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color 160ms var(--ease), background 160ms var(--ease);
+}
+.mb-corner-link:hover, .mb-corner-link.is-active {
+  color: #fff;
+  background: rgba(255, 23, 57, 0.16);
+}
+.mb-corner-link.is-active { color: var(--blood-bright); font-weight: 600; }
+.mb-corner-rule { width: 1px; height: 22px; background: var(--rule); }
+.mb-corner-groove {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 11px;
+  color: var(--blood-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mb-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blood);
+  animation: mb-dot-ping 2.1s var(--ease) infinite;
+}
+
+/* Dripping blood bar accent under sticky headers or section edges */
+.mb-drip-edge {
+  position: relative;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--blood-deep) 18%, var(--blood) 50%, var(--blood-deep) 82%, transparent);
+}
+.mb-drip-edge i {
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 11px;
+  border-radius: 0 0 99px 99px;
+  background: var(--blood);
+  box-shadow: 0 0 8px rgba(255, 23, 57, 0.7);
+  animation: mb-drip 4.4s ease-in infinite;
+}
+
+/* Rubber-stamp worn ink highlight */
+.mb-stamp {
+  display: inline-block;
+  color: #fff;
+  font-weight: 700;
+  padding: 1px 6px;
+  background: rgba(255, 23, 57, 0.24);
+  border-bottom: 2px solid var(--blood);
+  border-radius: 2px;
+  transition: background 180ms var(--ease), transform 180ms var(--ease);
+}
+.mb-stamp:hover { background: var(--blood); color: #fff; }
+
+/* Enterprise / Developer Licensing Banner (shared across / and /docs) */
+.mb-license-box {
+  background: linear-gradient(135deg, rgba(255, 23, 57, 0.08), rgba(18, 16, 17, 0.96) 55%);
+  border: 1px solid var(--win-border);
+  border-radius: 12px;
+  padding: 28px 30px;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 24px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.mb-license-box::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 5px;
+  background: repeating-linear-gradient(135deg, #ff2541 0 3px, transparent 3px 8px);
+}
+.mb-license-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mb-tier {
+  background: #0b090a;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 16px;
+}
+.mb-tier.is-ent { border-color: var(--win-border); background: rgba(255, 23, 57, 0.06); }
+.mb-tier-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--blood-bright);
+  margin-bottom: 6px;
+}
+.mb-tier-price {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.mb-tier p { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.5; }
+.mb-mail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: var(--blood);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 0 24px rgba(255, 23, 57, 0.28);
+  transition: transform 160ms var(--ease), background 160ms var(--ease);
+}
+.mb-mail-btn:hover { background: var(--blood-bright); transform: translateY(-1px); }
+.mb-mail-btn:active { animation: mb-stamp-kick 220ms var(--ease); }
+
+@media (max-width: 860px) {
+  .mb-license-box { grid-template-columns: 1fr; }
+  .mb-license-grid { grid-template-columns: 1fr; }
+  .mb-corner-link.hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bloodDropsCanvas, .mb-drip-edge i, .mb-live-dot, .mb-brand svg { animation: none !important; }
+}

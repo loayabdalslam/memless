@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Memless /docs — Full Tutorials, Multi-Domain Projects, Architecture &amp; API</title>
-  <meta name="description" content="Complete Memless v0.4 documentation: 6-step RustMemoryPalace tutorial, 8 real-world domain projects, Architecture &amp; Pros/Cons diagrams, CLI, FastAPI REST, and MCP server." />
+  <meta name="description" content="Complete Memless v0.5 documentation: 6-step BloodMemoryPalace tutorial, 8 real-world domain projects, Architecture &amp; Pros/Cons diagrams, CLI, FastAPI REST, and MCP server." />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <meta name="author" content="Loaii abdalslam — Racore Labs" />
-  <meta name="theme-color" content="#2b8bf2" />
+  <meta name="theme-color" content="#090909" />
   <link rel="canonical" href="https://memless.racore.xyz/docs.html" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -24,7 +24,7 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Memless v0.4 Documentation — Tutorials, Architecture & Multi-Domain Projects",
+    "headline": "Memless v0.5 Documentation — Tutorials, Architecture & Multi-Domain Projects",
     "url": "https://memless.racore.xyz/docs.html",
     "image": "https://memless.racore.xyz/og-preview.png",
     "author": { "@type": "Person", "name": "Loaii abdalslam", "email": "hi@racore.xyz" },
@@ -33,11 +33,12 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300..500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/memless-blood.css" />
   <style>
     :root {
-      --blue: #2b8bf2;
-      --blue-hover: #1f78dc;
+      --blue: #ff1739;
+      --blue-hover: #ff4157;
       --ink: #14161c;
       --muted: #7b7f8a;
       --hairline: #e6e7ea;
@@ -68,12 +69,12 @@
     }
     .brand-box { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
     .brand-logo-svg { width: 26px; height: 26px; }
-    .brand-version { font-family: var(--mono); font-size: 11px; color: var(--blue); background: rgba(43,139,242,0.1); padding: 2px 7px; }
+    .brand-version { font-family: var(--mono); font-size: 11px; color: var(--blue); background: rgba(255,23,57,0.1); padding: 2px 7px; }
     .nav-actions { display: flex; align-items: center; gap: 18px; }
     .nav-link { font-size: 14.5px; font-weight: 500; color: var(--muted); transition: color 0.2s; }
     .nav-link:hover, .nav-link.active { color: var(--ink); }
     .nav-link.active { color: var(--blue); }
-    .nav-github { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border: 1px solid var(--hairline); border-radius: 999px; background: #fafbfc; color: var(--ink); font-family: var(--mono); font-size: 12px; font-weight: 500; }
+    .nav-github { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border: 1px solid var(--hairline); border-radius: 999px; background: #121011; color: var(--ink); font-family: var(--mono); font-size: 12px; font-weight: 500; }
     .nav-github:hover { border-color: var(--blue); color: var(--blue); }
     .nav-github svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
     .nav-gh-stars { padding-left: 7px; border-left: 1px solid var(--hairline); color: #b45309; font-weight: 600; }
@@ -122,7 +123,7 @@
     /* Step-by-Step Tutorial Grid */
     .tut-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     .tut-card { border: 1px solid var(--hairline); background: var(--paper); display: flex; flex-direction: column; }
-    .tut-head { padding: 16px 18px; border-bottom: 1px solid var(--hairline); background: #fafbfc; }
+    .tut-head { padding: 16px 18px; border-bottom: 1px solid var(--hairline); background: #121011; }
     .tut-num { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: 0.06em; }
     .tut-title { font-size: 17px; font-weight: 600; margin-top: 4px; }
     .tut-desc { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
@@ -142,7 +143,7 @@
     .proj-card.hidden { display: none; }
 
     /* Architecture Diagram Box */
-    .arch-box { border: 1px solid var(--hairline); background: #fafbfc; padding: 24px; overflow-x: auto; }
+    .arch-box { border: 1px solid var(--hairline); background: #121011; padding: 24px; overflow-x: auto; }
     .arch-svg { width: 100%; min-width: 780px; height: auto; display: block; }
 
     /* Pros & Cons Visual Diagram */
@@ -164,7 +165,7 @@
     /* Code Blocks */
     .code-card { border: 1px solid var(--hairline); margin-top: 14px; }
     .tut-card .code-card, .proj-card .code-card { margin-top: 0; border: 0; flex: 1; display: flex; flex-direction: column; }
-    .code-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px; background: #fafbfc; border-bottom: 1px solid var(--hairline); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .code-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px; background: #121011; border-bottom: 1px solid var(--hairline); font-family: var(--mono); font-size: 12px; color: var(--muted); }
     .copy-btn { border: 1px solid var(--hairline); background: var(--paper); padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: var(--sans); }
     .copy-btn:hover { border-color: var(--blue); color: var(--blue); }
     pre.code-body { padding: 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; overflow-x: auto; background: var(--paper); color: var(--ink); flex: 1; }
@@ -174,37 +175,73 @@
       .tut-steps, .proj-grid, .pc-grid { grid-template-columns: 1fr; }
       .nav-actions .nav-link { display: none; }
     }
+  
+    :root {
+      --blue: #ff1739;
+      --blue-hover: #ff4157;
+      --ink: #f7f1ed;
+      --muted: #968986;
+      --hairline: rgba(255, 221, 212, 0.12);
+      --paper: #0c0a0b;
+      --backdrop: #090909;
+      --sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+      --serif: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    html, body { background: #090909 !important; color: #f7f1ed !important; }
+    .sheet { background: rgba(12, 10, 11, 0.94) !important; border-inline: 1px solid rgba(255,221,212,.11); position: relative; z-index: 1; }
+    .docs-hero { background: linear-gradient(180deg, rgba(255,23,57,.1) 0%, #090909 100%) !important; }
+    .tut-card, .proj-card, .pc-card, .pill-link, .dom-btn, .copy-btn, .code-card {
+      background: #121011 !important; border-color: rgba(255,221,212,.12) !important; color: #f7f1ed !important;
+    }
+    .code-head, .tut-head, .proj-head { background: #161214 !important; border-color: rgba(255,221,212,.11) !important; }
+    pre.code-body { background: #080708 !important; color: #ffddd4 !important; }
+    .pc-meter { background: #1f1a1c !important; }
+    .pc-card.cons .pc-meter > div { background: #ff9c59 !important; }
+    .dom-btn.active { background: #ff1739 !important; border-color: #ff1739 !important; color: #fff !important; }
+    .eyebrow, .tut-num, .proj-tag { color: #ff4157 !important; }
+    .pill-link:hover, .copy-btn:hover { border-color: #ff1739 !important; color: #fff !important; }
+    .docs-hero h1, .doc-sec h2 { font-weight: 800 !important; letter-spacing: -0.035em !important; }
+    .doc-sec svg text { fill: #f7f1ed; }
+    .footer { border-top: 1px solid rgba(255,221,212,.12); background: #090909; }
+
   </style>
 </head>
-<body>
-  <div class="sheet">
-    <nav class="docs-nav" aria-label="Docs Navigation">
-      <a href="index.html" class="brand-box">
-        <svg class="brand-logo-svg" viewBox="0 0 128 128" fill="none">
-          <path d="M34 46 Q64 26 94 46" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/>
-          <circle cx="34" cy="46" r="10" fill="#818CF8"/>
-          <circle cx="94" cy="46" r="10" fill="#C084FC"/>
-          <circle cx="64" cy="68" r="12" fill="#FFFFFF" stroke="#818CF8" stroke-width="5"/>
-          <circle cx="34" cy="92" r="9" fill="#38BDF8"/>
-          <circle cx="94" cy="92" r="9" fill="#38BDF8"/>
+<body class="blood-sheet">
+  <header class="mb-topbar">
+    <div class="mb-topbar-inner">
+      <a href="/" class="mb-brand">
+        <svg viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <path d="M64 12 C64 12 24 56 24 80 A40 40 0 0 0 104 80 C104 56 64 12 64 12 Z" fill="#180408" stroke="#ff1739" stroke-width="6"/>
+          <path d="M46 72 Q64 54 82 72" stroke="#ff7c83" stroke-width="3.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <path d="M46 72 L64 92 L82 72" stroke="#ff1739" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="46" cy="72" r="7" fill="#ff4157"/>
+          <circle cx="82" cy="72" r="7" fill="#ff4157"/>
+          <circle cx="64" cy="92" r="8.5" fill="#f7f1ed" stroke="#ff1739" stroke-width="3.5"/>
         </svg>
-        <span>Memless</span>
-        <span class="brand-version">/docs</span>
+        MEM<em>LESS</em>
+        <span class="mb-ver">/docs</span>
       </a>
-      <div class="nav-actions">
-        <a href="index.html" class="nav-link">Landing</a>
-        <a href="docs.html" class="nav-link active">/docs</a>
-        <a href="studio.html" class="nav-link">Studio</a>
-        <a href="index.html#benchmarks" class="nav-link">Benchmarks</a>
-        <a href="#projects" class="nav-link">Projects (8 Domains)</a>
-        <a href="https://github.com/loayabdalslam/memless" target="_blank" rel="noopener noreferrer" class="nav-github" aria-label="GitHub repository loayabdalslam/memless">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-          <span>loayabdalslam/memless</span>
-          <span class="nav-gh-stars" data-gh-stars="loayabdalslam/memless">★ —</span>
-        </a>
-        <a href="#tutorial" class="btn-primary">Full Tutorial</a>
-      </div>
-    </nav>
+      <nav class="mb-corner" aria-label="Primary links">
+        <a class="mb-corner-link" href="/">home</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <a class="mb-corner-link hide-sm" href="/#reports">reports</a>
+        <span class="mb-corner-rule hide-sm" aria-hidden="true"></span>
+        <a class="mb-corner-link is-active" href="/docs.html">docs</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <a class="mb-corner-link" href="/studio.html">studio</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <a class="mb-corner-link" href="https://github.com/loayabdalslam/memless" target="_blank" rel="noopener">github ↗</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <span class="mb-corner-groove"><span class="mb-live-dot"></span>v0.5</span>
+      </nav>
+    </div>
+    <div class="mb-drip-edge" aria-hidden="true">
+      <i style="left:28%; animation-delay:0.8s;"></i>
+      <i style="left:74%; animation-delay:2.6s;"></i>
+    </div>
+  </header>
+  <div class="sheet">
 
     <header class="docs-hero">
       <div class="eyebrow">Complete System Tutorial · 8 Domain Projects · Architecture · Pros &amp; Cons</div>
@@ -230,18 +267,18 @@
           <div class="tut-head">
             <div class="tut-num">Step 01 · Install &amp; Open Embedded DB</div>
             <div class="tut-title">Zero-Ops Embedded WAL Database</div>
-            <div class="tut-desc">No Docker, no JVM, no external servers. Pre-compiled Rust binary wheels install in one command.</div>
+            <div class="tut-desc">No Docker, no JVM, no external servers. Native Blood 0.0.29 binaries install in one command.</div>
           </div>
           <div class="code-card">
             <div class="code-head"><span>bash + python</span><button class="copy-btn">Copy</button></div>
-<pre class="code-body"># Install pre-compiled Rust binary wheel from PyPI
+<pre class="code-body"># Install native Blood 0.0.29 binary engine from PyPI
 pip install memless
 
 # Open or create a durable WAL database in Python
 from memless import MemlessDB
 
 with MemlessDB("agent_memory.wal") as db:
-    print(db.stats())  # {'nodes': 0, 'edges': 0, 'branches': 1, 'engine': 'rust'}</pre>
+    print(db.stats())  # {'nodes': 0, 'edges': 0, 'branches': 1, 'engine': 'blood'}</pre>
           </div>
         </article>
 
@@ -299,15 +336,15 @@ with MemlessDB("agent.wal") as db:
 
         <article class="tut-card">
           <div class="tut-head">
-            <div class="tut-num">Step 04 · RustMemoryPalace (0.017 ms RAG)</div>
+            <div class="tut-num">Step 04 · BloodMemoryPalace (0.017 ms RAG)</div>
             <div class="tut-title">Root-Skeleton &amp; Session-Diverse Retrieval</div>
-            <div class="tut-desc">Use <code>RustMemoryPalace</code> directly for sub-20-microsecond Multi-Hop GraphRAG and Long-Context Agent Memory.</div>
+            <div class="tut-desc">Use <code>BloodMemoryPalace</code> directly for sub-20-microsecond Multi-Hop GraphRAG and Long-Context Agent Memory.</div>
           </div>
           <div class="code-card">
             <div class="code-head"><span>python</span><button class="copy-btn">Copy</button></div>
-<pre class="code-body">from memless._core import RustMemoryPalace
+<pre class="code-body">from memless._core import BloodMemoryPalace
 
-palace = RustMemoryPalace()
+palace = BloodMemoryPalace()
 palace.add_locus("Doc A", "Inception was directed by Christopher Nolan.", 1.0, False, session_id=0)
 palace.add_locus("Doc B", "Christopher Nolan was born in London, England.", 2.0, False, session_id=1)
 palace.build_entity_bridges()  # Auto-links rare-entity bridges in Rust!
@@ -468,13 +505,13 @@ with MemlessDB("clinic.wal") as db:
           <div class="tut-head">
             <div class="tut-num">Project 04 · Legal &amp; Compliance GraphRAG</div>
             <div class="tut-title">Cross-Clause Contract Multi-Hop Retrieval</div>
-            <div class="tut-desc">Links definitions, addendums, and liability clauses automatically via <code>RustMemoryPalace</code> in 0.017 ms.</div>
+            <div class="tut-desc">Links definitions, addendums, and liability clauses automatically via <code>BloodMemoryPalace</code> in 0.017 ms.</div>
           </div>
           <div class="code-card">
             <div class="code-head"><span>legal_multihop_rag.py</span><button class="copy-btn">Copy</button></div>
-<pre class="code-body">from memless._core import RustMemoryPalace
+<pre class="code-body">from memless._core import BloodMemoryPalace
 
-palace = RustMemoryPalace()
+palace = BloodMemoryPalace()
 clauses = [
     ("Clause 4.2 Liability", "All disputes under ServicePack_X are governed by Addendum_7."),
     ("Addendum_7 Jurisdiction", "Addendum_7 specifies arbitration in Dubai DIFC Courts."),
@@ -598,25 +635,25 @@ with MemlessDB("swarm.wal") as db:
         <svg class="arch-svg" viewBox="0 0 1060 420" xmlns="http://www.w3.org/2000/svg" font-family="Inter Tight, Arial, sans-serif">
           <defs>
             <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2b8bf2" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff1739" />
             </marker>
           </defs>
           <rect x="20" y="20" width="1020" height="74" fill="#ffffff" stroke="#e6e7ea" stroke-width="1.5" />
-          <text x="40" y="46" font-size="11" font-weight="600" fill="#2b8bf2">INTERFACE LAYER (1-COMMAND CLI · EMBEDDED SDK · REST · MCP)</text>
-          <rect x="40" y="56" width="220" height="28" fill="#f2f7fd" stroke="#2b8bf2" />
+          <text x="40" y="46" font-size="11" font-weight="600" fill="#ff1739">INTERFACE LAYER (1-COMMAND CLI · EMBEDDED SDK · REST · MCP)</text>
+          <rect x="40" y="56" width="220" height="28" fill="#f2f7fd" stroke="#ff1739" />
           <text x="150" y="75" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14161c">Python SDK (MemlessDB)</text>
-          <rect x="285" y="56" width="220" height="28" fill="#f2f7fd" stroke="#2b8bf2" />
+          <rect x="285" y="56" width="220" height="28" fill="#f2f7fd" stroke="#ff1739" />
           <text x="395" y="75" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14161c">FastAPI REST Server</text>
-          <rect x="530" y="56" width="240" height="28" fill="#f2f7fd" stroke="#2b8bf2" />
+          <rect x="530" y="56" width="240" height="28" fill="#f2f7fd" stroke="#ff1739" />
           <text x="650" y="75" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14161c">MCP stdio Server (JSON-RPC)</text>
-          <rect x="795" y="56" width="225" height="28" fill="#f2f7fd" stroke="#2b8bf2" />
+          <rect x="795" y="56" width="225" height="28" fill="#f2f7fd" stroke="#ff1739" />
           <text x="907" y="75" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14161c">CLI (memless demo/ask/serve)</text>
 
-          <line x1="280" y1="94" x2="280" y2="128" stroke="#2b8bf2" stroke-width="1.8" marker-end="url(#arrow)" />
-          <line x1="780" y1="94" x2="780" y2="128" stroke="#2b8bf2" stroke-width="1.8" marker-end="url(#arrow)" />
+          <line x1="280" y1="94" x2="280" y2="128" stroke="#ff1739" stroke-width="1.8" marker-end="url(#arrow)" />
+          <line x1="780" y1="94" x2="780" y2="128" stroke="#ff1739" stroke-width="1.8" marker-end="url(#arrow)" />
 
           <rect x="20" y="130" width="1020" height="106" fill="#fafbfc" stroke="#e6e7ea" stroke-width="1.5" />
-          <text x="40" y="154" font-size="11" font-weight="600" fill="#2b8bf2">AGENTIC INTELLIGENCE &amp; NATURAL LANGUAGE QUERY ROUTER (AR / EN)</text>
+          <text x="40" y="154" font-size="11" font-weight="600" fill="#ff1739">AGENTIC INTELLIGENCE &amp; NATURAL LANGUAGE QUERY ROUTER (AR / EN)</text>
           <rect x="40" y="168" width="230" height="54" fill="#ffffff" stroke="#e6e7ea" />
           <text x="155" y="191" text-anchor="middle" font-size="13" font-weight="600" fill="#14161c">Bi-Temporal Resolver</text>
           <text x="155" y="210" text-anchor="middle" font-size="11" fill="#7b7f8a">World + Tx Time · Superseding</text>
@@ -633,24 +670,24 @@ with MemlessDB("swarm.wal") as db:
           <text x="905" y="191" text-anchor="middle" font-size="13" font-weight="600" fill="#14161c">Multi-Hop &amp; Branching</text>
           <text x="905" y="210" text-anchor="middle" font-size="11" fill="#7b7f8a">fork/merge + Run→Step→Tool</text>
 
-          <line x1="530" y1="236" x2="530" y2="270" stroke="#2b8bf2" stroke-width="2.2" marker-end="url(#arrow)" />
+          <line x1="530" y1="236" x2="530" y2="270" stroke="#ff1739" stroke-width="2.2" marker-end="url(#arrow)" />
 
           <rect x="20" y="272" width="1020" height="128" fill="#14161c" stroke="#14161c" />
           <text x="40" y="298" font-size="11" font-weight="600" fill="#38bdf8">COMPILED RUST CORE ENGINE (PyO3 abi3 · ZERO-COPY · MULTI-THREADED)</text>
 
-          <rect x="40" y="314" width="230" height="68" fill="#1e222b" stroke="#2b8bf2" />
-          <text x="155" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">RustMemoryPalace</text>
+          <rect x="40" y="314" width="230" height="68" fill="#1e222b" stroke="#ff1739" />
+          <text x="155" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">BloodMemoryPalace</text>
           <text x="155" y="360" text-anchor="middle" font-size="11" fill="#94a3b8">Root-Skeleton · Loci · 0.017 ms</text>
 
-          <rect x="290" y="314" width="230" height="68" fill="#1e222b" stroke="#2b8bf2" />
+          <rect x="290" y="314" width="230" height="68" fill="#1e222b" stroke="#ff1739" />
           <text x="405" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">Compressed CSR</text>
           <text x="405" y="360" text-anchor="middle" font-size="11" fill="#94a3b8">8.08 B/edge · O(1) Disk Seek</text>
 
-          <rect x="540" y="314" width="230" height="68" fill="#1e222b" stroke="#2b8bf2" />
+          <rect x="540" y="314" width="230" height="68" fill="#1e222b" stroke="#ff1739" />
           <text x="655" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">1-Bit POPCNT &amp; int8</text>
           <text x="655" y="360" text-anchor="middle" font-size="11" fill="#94a3b8">32x Smaller · 4-Inst Cosine</text>
 
-          <rect x="790" y="314" width="230" height="68" fill="#1e222b" stroke="#2b8bf2" />
+          <rect x="790" y="314" width="230" height="68" fill="#1e222b" stroke="#ff1739" />
           <text x="905" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">Sharded TCP Cluster</text>
           <text x="905" y="360" text-anchor="middle" font-size="11" fill="#94a3b8">Hash Ring · RF=2 · 1T Agents</text>
         </svg>
@@ -733,6 +770,30 @@ memless --db agent.wal stats</pre>
       </div>
     </section>
 
+        <div class="blood-divider" aria-hidden="true"></div>
+    <section class="doc-sec" id="licensing">
+      <div class="eyebrow">06 · Licensing &amp; Enterprise</div>
+      <h2>Open for Developers. Affordable for Enterprise.</h2>
+      <div class="mb-license-box" style="margin-top:18px;">
+        <div class="mb-license-grid">
+          <div class="mb-tier">
+            <div class="mb-tier-tag">Developers · Open Use</div>
+            <div class="mb-tier-price">Free</div>
+            <p>Full local Blood 0.0.29 engine, Python SDK, GraphDSL, Memory Palace v2, MCP server, and Browser Studio.</p>
+          </div>
+          <div class="mb-tier is-ent">
+            <div class="mb-tier-tag">Enterprise · Teams</div>
+            <div class="mb-tier-price" style="color:var(--blood-bright);">Low-cost</div>
+            <p>Commercial enterprise usage requires contacting us directly. Our plans are simple and affordable.</p>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start;">
+          <div style="font-size:14.5px;color:#d7cbc7;">For enterprise licenses, team deployments, or custom clusters:</div>
+          <a class="mb-mail-btn" href="mailto:hi@racore.xyz?subject=Memless%20Enterprise%20Plan">✉ &nbsp;hi@racore.xyz</a>
+        </div>
+      </div>
+    </section>
+
     <footer class="footer">
       <div>Built by <strong>Loaii abdalslam</strong> at <strong>Racore Labs</strong> · <a href="mailto:hi@racore.xyz" style="color:var(--blue);">hi@racore.xyz</a> · <a href="mailto:loaiabdalslam@gmail.com" style="color:var(--blue);">loaiabdalslam@gmail.com</a> · <a href="index.html" style="color:var(--blue);">← Landing</a></div>
       <div class="mono">v0.4.0 · memless.racore.xyz</div>
@@ -781,5 +842,6 @@ memless --db agent.wal stats</pre>
       });
     });
   </script>
+  <script src="/memless-blood.js"></script>
 </body>
 </html>

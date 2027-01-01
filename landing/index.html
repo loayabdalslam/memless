@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/memless-blood.css" />
 
   <style>
     /* ============================================================
@@ -648,7 +649,7 @@
       height: 100%;
       width: 0;
       border-radius: 3px;
-      background: #3a3436;
+      background: repeating-linear-gradient(-45deg, #3c3638, #3c3638 2px, #161415 2px, #161415 5px);
       transition: width 900ms var(--ease);
     }
     .bar-row.is-win .bar-fill {
@@ -814,30 +815,44 @@
     }
   </style>
 </head>
-<body>
+  <body class="blood-sheet">
 
-  <!-- TOP BAR -->
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="#">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-          <path d="M12 1.8A1.4 1.4 0 0 1 13.2 2.6L19.8 14a8.2 8.2 0 1 1-15.6 0L10.8 2.6A1.4 1.4 0 0 1 12 1.8z"/>
+  <!-- TOP BAR (Unified Memless × Blood Identity) -->
+  <header class="mb-topbar">
+    <div class="mb-topbar-inner">
+      <a class="mb-brand" href="/">
+        <svg viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <path d="M64 12 C64 12 24 56 24 80 A40 40 0 0 0 104 80 C104 56 64 12 64 12 Z" fill="#180408" stroke="#ff1739" stroke-width="6"/>
+          <path d="M46 72 Q64 54 82 72" stroke="#ff7c83" stroke-width="3.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <path d="M46 72 L64 92 L82 72" stroke="#ff1739" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="46" cy="72" r="7" fill="#ff4157"/>
+          <circle cx="82" cy="72" r="7" fill="#ff4157"/>
+          <circle cx="64" cy="92" r="8.5" fill="#f7f1ed" stroke="#ff1739" stroke-width="3.5"/>
         </svg>
-        MEMLESS
-        <span class="brand-ver">blood 0.0.29</span>
+        MEM<em>LESS</em>
+        <span class="mb-ver">blood 0.0.29</span>
       </a>
 
-      <nav class="corner" aria-label="Primary links">
-        <a class="corner-link" href="#reports">reports</a>
-        <span class="corner-rule" aria-hidden="true"></span>
-        <a class="corner-link hide-sm" href="/docs.html">docs</a>
-        <span class="corner-rule hide-sm" aria-hidden="true"></span>
-        <a class="corner-link hide-sm" href="/studio.html">studio</a>
-        <span class="corner-rule hide-sm" aria-hidden="true"></span>
-        <a class="corner-link" href="https://github.com/loayabdalslam/memless" target="_blank" rel="noopener">github ↗</a>
-        <span class="corner-rule" aria-hidden="true"></span>
-        <span class="corner-groove" title="Blood 0.0.29 verified"><span class="live-dot"></span>v0.5</span>
+      <nav class="mb-corner" aria-label="Primary links">
+        <a class="mb-corner-link is-active" href="/">home</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <a class="mb-corner-link" href="#reports">reports</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <a class="mb-corner-link hide-sm" href="/docs.html">docs</a>
+        <span class="mb-corner-rule hide-sm" aria-hidden="true"></span>
+        <a class="mb-corner-link hide-sm" href="/studio.html">studio</a>
+        <span class="mb-corner-rule hide-sm" aria-hidden="true"></span>
+        <a class="mb-corner-link hide-sm" href="#licensing">pricing</a>
+        <span class="mb-corner-rule hide-sm" aria-hidden="true"></span>
+        <a class="mb-corner-link" href="https://github.com/loayabdalslam/memless" target="_blank" rel="noopener">github ↗</a>
+        <span class="mb-corner-rule" aria-hidden="true"></span>
+        <span class="mb-corner-groove" title="Blood 0.0.29 verified"><span class="mb-live-dot"></span>v0.5</span>
       </nav>
+    </div>
+    <div class="mb-drip-edge" aria-hidden="true">
+      <i style="left:14%; animation-delay:0s;"></i>
+      <i style="left:52%; animation-delay:1.8s;"></i>
+      <i style="left:84%; animation-delay:3.1s;"></i>
     </div>
   </header>
 
@@ -848,8 +863,14 @@
       <div class="hero-eyebrow"><span class="live-dot"></span>NATIVE BLOOD 0.0.29 &nbsp;/&nbsp; ZERO RUST &nbsp;/&nbsp; LOCAL-FIRST GRAPH MEMORY</div>
 
       <div class="lockup">
-        <svg class="lockup-drop" viewBox="354 297.48 316 450.54" fill="currentColor" aria-hidden="true">
-          <path d="M 494.75 307.36 A 20 20 0 0 1 529.25 307.36 L 648.24 510 A 158 158 0 1 1 375.76 510 Z"></path>
+        <svg class="lockup-drop" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <path d="M64 8 C64 8 20 56 20 82 A44 44 0 0 0 108 82 C108 56 64 8 64 8 Z" fill="#180408" stroke="#ff1739" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M44 73 Q64 52 84 73" stroke="#ff7c83" stroke-opacity="0.9" stroke-width="3" stroke-dasharray="4.5 4.5" stroke-linecap="round"/>
+          <path d="M44 73 L64 96 L84 73" stroke="#ff1739" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="44" cy="73" r="7" fill="#ff4157"/>
+          <circle cx="84" cy="73" r="7" fill="#ff4157"/>
+          <circle cx="64" cy="96" r="9.5" fill="#f7f1ed" stroke="#ff1739" stroke-width="3.8"/>
+          <circle cx="64" cy="36" r="3" fill="#ffddd4" fill-opacity="0.9"/>
         </svg>
         <div class="lockup-word">MEM<span>LESS</span></div>
       </div>
@@ -1466,6 +1487,44 @@
     </div>
   </section>
 
+  <div class="blood-divider" aria-hidden="true"></div>
+
+  <!-- LICENSING & ENTERPRISE PRICING -->
+  <section class="band" id="licensing">
+    <div class="wrap">
+      <div class="band-head reveal">
+        <div class="band-kicker">Open for developers · Affordable for enterprise</div>
+        <h2 class="band-title">Free to build. Cheap to scale.</h2>
+        <p class="band-sub">Individual developers, students, and open-source builders can use Memless freely. For enterprise deployments, teams, SLAs, or custom hosting — reach out for a simple, genuinely affordable plan.</p>
+      </div>
+
+      <div class="mb-license-box reveal">
+        <div class="mb-license-grid">
+          <div class="mb-tier">
+            <div class="mb-tier-tag">Developers · Open Use</div>
+            <div class="mb-tier-price">Free</div>
+            <p>Full local Blood 0.0.29 engine, Python SDK, GraphDSL, Memory Palace v2, MCP server, and Browser Studio. Build, learn, and ship freely.</p>
+          </div>
+          <div class="mb-tier is-ent">
+            <div class="mb-tier-tag">Enterprise · Teams</div>
+            <div class="mb-tier-price" style="color:var(--blood-bright);">Low-cost</div>
+            <p>Commercial enterprise usage requires contacting us directly. Our plans are lightweight and affordable — no inflated enterprise tax.</p>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px; align-items:flex-start;">
+          <div style="font-size:15px; color:var(--ink-soft); line-height:1.5;">
+            Ready to deploy Memless inside your company or product?<br />
+            Email us directly for a fast, fair quote:
+          </div>
+          <a class="mb-mail-btn" href="mailto:hi@racore.xyz?subject=Memless%20Enterprise%20Plan">
+            ✉ &nbsp;hi@racore.xyz
+          </a>
+          <div class="mono" style="font-size:11.5px; color:var(--muted);">Direct reply from Racore.xyz Labs · Custom cluster, security &amp; support options</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- FOOTER -->
   <footer>
     <div class="wrap foot-row">
@@ -1480,6 +1539,7 @@
     </div>
   </footer>
 
+  <script src="/memless-blood.js"></script>
   <script>
     (function () {
       "use strict";

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
-  <!-- Crimson dashed temporal arc connecting top nodes -->
-  <path d="M34 46 Q64 26 94 46" stroke="#FF4157" stroke-opacity="0.65" stroke-width="3.5" stroke-dasharray="6 6" stroke-linecap="round"/>
-  <!-- Top-left crimson node -->
-  <circle cx="34" cy="46" r="10" fill="#E01432"/>
-  <!-- Top-right deep blood node -->
-  <circle cx="94" cy="46" r="10" fill="#860322"/>
-  <!-- Center luminous ring node -->
-  <circle cx="64" cy="68" r="12" fill="#FFFFFF" stroke="#FF1739" stroke-width="5"/>
-  <!-- Bottom-left vivid red node -->
-  <circle cx="34" cy="92" r="9" fill="#FF4157"/>
-  <!-- Bottom-right vivid red node -->
-  <circle cx="94" cy="92" r="9" fill="#FF4157"/>
+  <!-- Outer Blood Drop Silhouette (Memless Brand Mark) -->
+  <path d="M64 10 C64 10 22 55 22 80 A42 42 0 0 0 106 80 C106 55 64 10 64 10 Z" fill="#0d0305" stroke="#ff1739" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Inner Temporal Dashed Arc -->
+  <path d="M44 72 Q64 52 84 72" stroke="#ff7c83" stroke-opacity="0.85" stroke-width="3" stroke-dasharray="4.5 4.5" stroke-linecap="round"/>
+  <!-- Graph Edges -->
+  <path d="M44 72 L64 94 L84 72" stroke="#ff1739" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Memory Nodes -->
+  <circle cx="44" cy="72" r="7" fill="#ff4157"/>
+  <circle cx="84" cy="72" r="7" fill="#ff4157"/>
+  <circle cx="64" cy="94" r="9" fill="#f7f1ed" stroke="#ff1739" stroke-width="3.5"/>
+  <!-- Drop specular highlight -->
+  <circle cx="64" cy="36" r="3" fill="#ffddd4" fill-opacity="0.9"/>
 </svg>

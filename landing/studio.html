@@ -34,7 +34,8 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/memless-blood.css" />
   <style>
     :root {
       --paper: #090909;
@@ -201,33 +202,41 @@
     }
   </style>
 </head>
-<body>
-  <div class="sheet">
-    <nav class="studio-nav" aria-label="Studio Navigation">
-      <a href="index.html" class="brand-box">
-        <svg class="brand-logo-svg" viewBox="0 0 128 128" fill="none">
-          <path d="M34 46 Q64 26 94 46" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/>
-          <circle cx="34" cy="46" r="10" fill="#818CF8"/>
-          <circle cx="94" cy="46" r="10" fill="#C084FC"/>
-          <circle cx="64" cy="68" r="12" fill="#FFFFFF" stroke="#818CF8" stroke-width="5"/>
-          <circle cx="34" cy="92" r="9" fill="#38BDF8"/>
-          <circle cx="94" cy="92" r="9" fill="#38BDF8"/>
-        </svg>
-        <span>Memless</span>
-        <span class="brand-version">/studio</span>
-      </a>
-      <div class="nav-actions">
-        <a href="index.html" class="nav-link">Landing</a>
-        <a href="docs.html" class="nav-link">/docs</a>
-        <a href="studio.html" class="nav-link active">Studio</a>
-        <a href="index.html#benchmarks" class="nav-link">Benchmarks</a>
-        <a href="https://github.com/loayabdalslam/memless" target="_blank" rel="noopener noreferrer" class="nav-github">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-          <span>loayabdalslam/memless</span>
-          <span class="nav-gh-stars" data-gh-stars="loayabdalslam/memless">★ —</span>
+<body class="blood-sheet">
+  <div class="sheet" style="position:relative;z-index:1;">
+    <header class="mb-topbar">
+      <div class="mb-topbar-inner">
+        <a href="/" class="mb-brand">
+          <svg viewBox="0 0 128 128" fill="none" aria-hidden="true">
+            <path d="M64 12 C64 12 24 56 24 80 A40 40 0 0 0 104 80 C104 56 64 12 64 12 Z" fill="#180408" stroke="#ff1739" stroke-width="6"/>
+            <path d="M46 72 Q64 54 82 72" stroke="#ff7c83" stroke-width="3.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+            <path d="M46 72 L64 92 L82 72" stroke="#ff1739" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="46" cy="72" r="7" fill="#ff4157"/>
+            <circle cx="82" cy="72" r="7" fill="#ff4157"/>
+            <circle cx="64" cy="92" r="8.5" fill="#f7f1ed" stroke="#ff1739" stroke-width="3.5"/>
+          </svg>
+          MEM<em>LESS</em>
+          <span class="mb-ver">/studio</span>
         </a>
+        <nav class="mb-corner" aria-label="Primary links">
+          <a class="mb-corner-link" href="/">home</a>
+          <span class="mb-corner-rule" aria-hidden="true"></span>
+          <a class="mb-corner-link hide-sm" href="/#reports">reports</a>
+          <span class="mb-corner-rule hide-sm" aria-hidden="true"></span>
+          <a class="mb-corner-link hide-sm" href="/docs.html">docs</a>
+          <span class="mb-corner-rule hide-sm" aria-hidden="true"></span>
+          <a class="mb-corner-link is-active" href="/studio.html">studio</a>
+          <span class="mb-corner-rule" aria-hidden="true"></span>
+          <a class="mb-corner-link" href="https://github.com/loayabdalslam/memless" target="_blank" rel="noopener">github ↗</a>
+          <span class="mb-corner-rule" aria-hidden="true"></span>
+          <span class="mb-corner-groove"><span class="mb-live-dot"></span>v0.5</span>
+        </nav>
       </div>
-    </nav>
+      <div class="mb-drip-edge" aria-hidden="true">
+        <i style="left:19%; animation-delay:0.4s;"></i>
+        <i style="left:61%; animation-delay:2.2s;"></i>
+      </div>
+    </header>
 
     <!-- Connection / Engine Mode Bar -->
     <div class="conn-bar">
@@ -430,6 +439,7 @@
     </footer>
   </div>
 
+  <script src="/memless-blood.js"></script>
   <script>
     (function () {
       "use strict";

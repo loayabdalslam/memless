@@ -7,7 +7,7 @@
   <meta name="description" content="Memless Studio: Interactive Knowledge Graph Explorer, Natural Language Querying (Arabic &amp; English), Bi-Temporal Time-Travel, and Git-like Memory Branching." />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <meta name="author" content="Loaii abdalslam — Racore Labs" />
-  <meta name="theme-color" content="#2b8bf2" />
+  <meta name="theme-color" content="#090909" />
   <link rel="canonical" href="https://memless.racore.xyz/studio.html" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -37,16 +37,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --paper: #ffffff;
-      --paper-soft: #fafbfc;
-      --ink: #0b0d12;
-      --muted: #5a6170;
-      --hairline: #e4e7ec;
-      --blue: #2b8bf2;
-      --blue-hover: #1978df;
-      --green: #127c44;
-      --purple: #7c3aed;
-      --amber: #b45309;
+      --paper: #090909;
+      --paper-soft: #110e0f;
+      --ink: #f7f1ed;
+      --muted: #968986;
+      --hairline: rgba(255, 221, 212, 0.13);
+      --blue: #ff1739;
+      --blue-hover: #ff4157;
+      --green: #22c55e;
+      --purple: #ff7c83;
+      --amber: #f59e0b;
       --serif: "Newsreader", Georgia, serif;
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -62,7 +62,7 @@
     /* Navbar (matching index.html & docs.html) */
     .studio-nav {
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      padding: 14px 24px; border-bottom: 1px solid var(--hairline); background: rgba(255,255,255,0.95);
+      padding: 14px 24px; border-bottom: 1px solid var(--hairline); background: rgba(9,9,9,0.92);
       backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 40;
     }
     .brand-box { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
@@ -127,7 +127,7 @@
       display: flex; align-items: center; justify-content: space-between; padding: 8px 10px;
       border: 1px solid var(--hairline); margin-bottom: 6px; cursor: pointer; font-size: 13px; background: var(--paper);
     }
-    .branch-item.active { border-color: var(--blue); background: #f4f9ff; font-weight: 600; }
+    .branch-item.active { border-color: var(--blue); background: rgba(255,23,57,0.12); font-weight: 600; }
     .branch-badge { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
     .preset-btn {
       width: 100%; text-align: left; padding: 9px 10px; border: 1px solid var(--hairline);
@@ -138,13 +138,19 @@
     .preset-btn span { font-size: 11.5px; color: var(--muted); }
 
     /* Center Graph Canvas */
-    .graph-wrap { position: relative; flex: 1; background: radial-gradient(#e4e7ec 1px, transparent 1px) 0 0 / 20px 20px, #ffffff; min-height: 440px; overflow: hidden; }
+    .graph-wrap { position: relative; flex: 1; background: radial-gradient(rgba(255,221,212,0.08) 1px, transparent 1px) 0 0 / 20px 20px, #0b090a; min-height: 440px; overflow: hidden; }
     svg#graphSvg { width: 100%; height: 100%; min-height: 440px; display: block; cursor: grab; }
     svg#graphSvg:active { cursor: grabbing; }
     .graph-legend {
       position: absolute; bottom: 12px; left: 12px; display: flex; gap: 12px; flex-wrap: wrap;
-      background: rgba(255,255,255,0.94); border: 1px solid var(--hairline); padding: 6px 12px; font-size: 11.5px;
+      background: rgba(15,13,14,0.94); border: 1px solid var(--hairline); padding: 6px 12px; font-size: 11.5px; color: var(--ink);
     }
+    .sandbox-banner {
+      padding: 9px 24px; border-bottom: 1px solid rgba(255,23,57,0.35);
+      background: rgba(255,23,57,0.09); color: #ffddd4; font-family: var(--mono); font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sandbox-banner strong { color: #ff4157; }
     .leg-item { display: inline-flex; align-items: center; gap: 5px; }
     .leg-dot { width: 9px; height: 9px; border-radius: 50%; }
     .inspector-box { border-top: 1px solid var(--hairline); padding: 12px 16px; background: var(--paper-soft); font-size: 12.5px; min-height: 128px; }
@@ -237,6 +243,12 @@
       </div>
     </div>
 
+    <!-- Honest Sandbox Notice Banner -->
+    <div class="sandbox-banner" id="sandboxBanner">
+      <span><strong>BROWSER SANDBOX:</strong> Simplified in-browser JS simulation matching <span class="mono">db.remember()</span> rules (not the compiled Blood binary). Connect a local server for the full native Blood 0.0.29 engine.</span>
+      <span class="mono" style="color:#ff7c83;">memless --db agent.wal studio</span>
+    </div>
+
     <!-- Main 3-Column IDE Workspace -->
     <div class="workspace">
       <!-- LEFT SIDEBAR: Stats, Branches & Presets -->
@@ -276,9 +288,9 @@
               <strong>2. Multi-Hop GraphRAG</strong>
               <span>American History X → Tony Kaye → London</span>
             </button>
-            <button type="button" class="preset-btn" data-preset="provenance">
-              <strong>3. Multi-Agent Provenance &amp; Cache</strong>
-              <span>Run → Step → ToolCall → Decision + Branch</span>
+            <button type="button" class="preset-btn" data-preset="contradiction">
+              <strong>4. Redis → Dragonfly + Hobby Safety</strong>
+              <span>Contradiction superseding without clobbering unrelated facts</span>
             </button>
           </div>
         </div>
@@ -330,7 +342,7 @@
               <label for="askStrategy">Strategy</label>
               <select id="askStrategy">
                 <option value="auto">auto</option>
-                <option value="hybrid">hybrid (RustMemoryPalace)</option>
+                <option value="hybrid">hybrid (BloodMemoryPalace)</option>
                 <option value="dsl">dsl (GraphDSL)</option>
                 <option value="multihop">multihop</option>
               </select>
@@ -368,7 +380,13 @@
         <div class="tab-panel" id="rtab-remember">
           <div class="field">
             <label for="remText">Natural Language Memory / Fact (AR or EN)</label>
-            <textarea id="remText">أحمد انتقل للعمل في شركة النجوم.</textarea>
+            <textarea id="remText">OrderService switched from Redis to Dragonfly because of memory overhead.</textarea>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <button type="button" class="btn-sm quick-rem" data-text="OrderService uses Redis for caching.">+ Uses Redis</button>
+            <button type="button" class="btn-sm quick-rem" data-text="OrderService switched from Redis to Dragonfly because of memory overhead.">+ Switch to Dragonfly</button>
+            <button type="button" class="btn-sm quick-rem" data-text="Alice moved to Cairo.">+ Alice → Cairo</button>
+            <button type="button" class="btn-sm quick-rem" data-text="Alice loves chess.">+ Hobby (safe!)</button>
           </div>
           <div class="field-row">
             <div class="field">
@@ -408,7 +426,7 @@
 
     <footer class="footer">
       <div>Built by <strong>Loaii abdalslam</strong> at <strong>Racore Labs</strong> · <a href="mailto:hi@racore.xyz" style="color:var(--blue);">hi@racore.xyz</a> · <a href="mailto:loaiabdalslam@gmail.com" style="color:var(--blue);">loaiabdalslam@gmail.com</a></div>
-      <div class="mono">Memless Studio · v0.4.0 · memless.racore.xyz</div>
+      <div class="mono">Memless Studio · v0.5.0 (Blood 0.0.29) · memless.racore.xyz</div>
     </footer>
   </div>
 
@@ -437,6 +455,7 @@
         nodes: [],
         edges: [],
         selected: null,
+        _seq: 0,
       };
 
       const PRESETS = {
@@ -472,6 +491,25 @@
             { id: "me1", source: "m_ahx", target: "m_tony", relation: "DIRECTED_BY", valid_from: "1998-01-01", valid_to: null, branch_id: "main", superseded: false, text: "American History X was directed by Tony Kaye." },
             { id: "me2", source: "m_tony", target: "m_london", relation: "BORN_IN", valid_from: "1952-07-08", valid_to: null, branch_id: "main", superseded: false, text: "Tony Kaye was born in London, UK." },
             { id: "me3", source: "m_matrix", target: "m_wach", relation: "DIRECTED_BY", valid_from: "1999-03-31", valid_to: null, branch_id: "main", superseded: false, text: "The Matrix was directed by the Wachowskis." },
+          ],
+        },
+        contradiction: {
+          branches: ["main"],
+          nodes: [
+            { id: "c_order", name: "OrderService", type: "Entity", branch_id: "main" },
+            { id: "c_redis", name: "Redis", type: "Entity", branch_id: "main" },
+            { id: "c_df", name: "Dragonfly", type: "Entity", branch_id: "main" },
+            { id: "c_alice", name: "Alice", type: "Entity", branch_id: "main" },
+            { id: "c_alex", name: "Alexandria", type: "Entity", branch_id: "main" },
+            { id: "c_cairo", name: "Cairo", type: "Entity", branch_id: "main" },
+            { id: "c_chess", name: "chess", type: "Entity", branch_id: "main" },
+          ],
+          edges: [
+            { id: "ce1", source: "c_order", target: "c_redis", relation: "USES_CACHE", valid_from: "2026-01-10", valid_to: "2026-04-20", branch_id: "main", superseded: true, text: "OrderService uses Redis for caching." },
+            { id: "ce2", source: "c_order", target: "c_df", relation: "USES_CACHE", valid_from: "2026-04-20", valid_to: null, branch_id: "main", superseded: false, text: "OrderService switched from Redis to Dragonfly because of memory overhead." },
+            { id: "ce3", source: "c_alice", target: "c_alex", relation: "LIVES_IN", valid_from: "2026-01-05", valid_to: "2026-05-01", branch_id: "main", superseded: true, text: "Alice lives in Alexandria." },
+            { id: "ce4", source: "c_alice", target: "c_cairo", relation: "LIVES_IN", valid_from: "2026-05-01", valid_to: null, branch_id: "main", superseded: false, text: "Alice moved to Cairo." },
+            { id: "ce5", source: "c_alice", target: "c_chess", relation: "LIKES", valid_from: "2026-06-01", valid_to: null, branch_id: "main", superseded: false, text: "Alice loves chess." },
           ],
         },
         provenance: {
@@ -525,7 +563,9 @@
           if (!h.ok) throw new Error("Health check failed");
           state.mode = "live";
           document.getElementById("connPill").classList.add("live");
-          document.getElementById("connText").textContent = `Live Rust Server (${base})`;
+          document.getElementById("connText").textContent = `Live Blood Server (${base})`;
+          const banner = document.getElementById("sandboxBanner");
+          if (banner) banner.style.display = "none";
           await refreshLiveGraph();
         } catch (err) {
           alert(`Could not reach ${base}/health.\nStart local server first:\nuv run memless --db agent.wal studio`);
@@ -600,13 +640,13 @@
         let html = `
           <defs>
             <marker id="arr-active" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2b8bf2" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff1739" />
             </marker>
             <marker id="arr-sup" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
             </marker>
             <marker id="arr-br" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff7c83" />
             </marker>
           </defs>
         `;
@@ -616,7 +656,7 @@
           const t = nodeMap.get(e.target);
           if (!s || !t) return;
           const isBr = e.branch_id !== "main";
-          const stroke = e.superseded ? "#94a3b8" : isBr ? "#7c3aed" : "#2b8bf2";
+          const stroke = e.superseded ? "#64748b" : isBr ? "#ff7c83" : "#ff1739";
           const dash = e.superseded ? 'stroke-dasharray="5 4"' : "";
           const marker = e.superseded ? "url(#arr-sup)" : isBr ? "url(#arr-br)" : "url(#arr-active)";
           const mx = (s.x + t.x) / 2;
@@ -624,19 +664,19 @@
           html += `
             <g class="g-edge" data-eid="${e.id}" style="cursor:pointer;">
               <line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${stroke}" stroke-width="2" ${dash} marker-end="${marker}" />
-              <rect x="${mx - 42}" y="${my - 9}" width="84" height="17" rx="3" fill="#ffffff" stroke="${stroke}" stroke-width="0.8" />
+              <rect x="${mx - 46}" y="${my - 9}" width="92" height="17" rx="3" fill="#121011" stroke="${stroke}" stroke-width="0.9" />
               <text x="${mx}" y="${my + 3}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="${stroke}">${e.relation}</text>
             </g>
           `;
         });
 
         visibleNodes.forEach((n) => {
-          const fill = n.branch_id !== "main" ? "#7c3aed" : n.type === "Decision" ? "#127c44" : "#2b8bf2";
+          const fill = n.branch_id !== "main" ? "#ff7c83" : n.type === "Decision" ? "#22c55e" : "#ff1739";
           html += `
             <g class="g-node" data-nid="${n.id}" style="cursor:pointer;">
-              <circle cx="${n.x}" cy="${n.y}" r="22" fill="#ffffff" stroke="${fill}" stroke-width="3" />
+              <circle cx="${n.x}" cy="${n.y}" r="22" fill="#141112" stroke="${fill}" stroke-width="2.8" />
               <circle cx="${n.x}" cy="${n.y}" r="7" fill="${fill}" />
-              <text x="${n.x}" y="${n.y + 37}" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#0b0d12">${n.name}</text>
+              <text x="${n.x}" y="${n.y + 38}" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#f7f1ed">${n.name}</text>
             </g>
           `;
         });
@@ -718,31 +758,72 @@
           return includeSup || !e.superseded;
         });
 
-        const tokens = ql.split(/[\s؟?,!.]+/).filter((w) => w.length > 1);
+        const STOP = new Set(["what","where","who","which","when","why","how","does","did","the","for","and","are","was","were","is","in","at","on","of","to","a","an","my","his","her","their","from"]);
+        const tokens = ql.split(/[\s؟?,!.']+/u).filter((w) => w.length > 1 && !STOP.has(w));
+        const asksPlace = /(where|city|country|located|in\b|born|أين|فين|مدينة|بلد)/i.test(ql);
+        const asksCache = /(cache|caching|redis|dragonfly|uses?|backend)/i.test(ql);
+        const asksLive = /(live|lives|moved|home|resident|يعيش|يسكن)/i.test(ql);
+        const asksWork = /(work|company|employer|job|يعمل|شركة)/i.test(ql);
+
         const scored = candidates.map((e) => {
           const src = state.nodes.find((n) => n.id === e.source)?.name || "";
           const tgt = state.nodes.find((n) => n.id === e.target)?.name || "";
-          const hay = `${src} ${tgt} ${e.relation} ${e.text}`.toLowerCase();
+          const hay = `${src} ${tgt} ${e.relation.replace(/_/g, " ")} ${e.text}`.toLowerCase();
           let score = 0;
-          tokens.forEach((tok) => { if (hay.includes(tok)) score += 1; });
+          tokens.forEach((tok) => {
+            if (hay.includes(tok)) score += 1.5;
+            if (src.toLowerCase().includes(tok)) score += 1.0;
+          });
+          if (asksCache && e.relation.startsWith("USES")) score += 2.0;
+          if (asksLive && e.relation === "LIVES_IN") score += 2.2;
+          if (asksWork && e.relation === "WORKS_AT") score += 1.8;
+          if (asksPlace && (e.relation === "LOCATED_IN" || e.relation === "BORN_IN" || e.relation === "LIVES_IN")) score += 1.6;
+          if (!e.superseded) score += 0.4;
           if (e.branch_id === state.activeBranch && state.activeBranch !== "main") score += 0.5;
           return { e, score, src, tgt };
         }).sort((a, b) => b.score - a.score);
 
-        // Multi-hop check
+        // Real multi-hop BFS traversal (up to 3 hops) over active candidates
         const top = scored[0];
         let answer = "No matching fact in current branch/time window.";
         const trace = [];
         if (top && top.score > 0) {
-          const hop2 = candidates.find((e2) => e2.source === top.e.target && e2.id !== top.e.id);
-          if (hop2 && (ql.includes("director") || ql.includes("born") || ql.includes("why"))) {
-            const hop2Tgt = state.nodes.find((n) => n.id === hop2.target)?.name || "";
-            answer = `${top.e.text} → ${hop2.text} (Answer: ${hop2Tgt})`;
-            trace.push(`Hop 1: ${top.src} —[${top.e.relation}]→ ${top.tgt}`);
-            trace.push(`Hop 2: ${top.tgt} —[${hop2.relation}]→ ${hop2Tgt}`);
+          const visitedEdges = new Set([top.e.id]);
+          const chain = [top.e];
+          let curTarget = top.e.target;
+          for (let hop = 1; hop < 3; hop++) {
+            const nextEdges = candidates.filter((e2) => e2.source === curTarget && !visitedEdges.has(e2.id));
+            if (!nextEdges.length) break;
+            // Prefer edge matching question intent (e.g. LOCATED_IN / BORN_IN for city/where questions)
+            nextEdges.sort((a, b) => {
+              const scoreEdge = (ed) => {
+                let s = 0;
+                if (asksPlace && (ed.relation === "LOCATED_IN" || ed.relation === "BORN_IN" || ed.relation === "LIVES_IN")) s += 4;
+                if (asksCache && ed.relation.startsWith("USES")) s += 3;
+                if (!ed.superseded) s += 1;
+                const tgtName = (state.nodes.find((n) => n.id === ed.target)?.name || "").toLowerCase();
+                tokens.forEach((t) => { if (tgtName.includes(t) || ed.relation.toLowerCase().includes(t)) s += 2; });
+                return s;
+              };
+              return scoreEdge(b) - scoreEdge(a);
+            });
+            const pick = nextEdges[0];
+            visitedEdges.add(pick.id);
+            chain.push(pick);
+            curTarget = pick.target;
+          }
+
+          if (chain.length > 1) {
+            const finalNode = state.nodes.find((n) => n.id === chain[chain.length - 1].target)?.name || "";
+            answer = `${chain.map((ed) => ed.text).join(" → ")} (Answer: ${finalNode})`;
+            chain.forEach((ed, idx) => {
+              const sn = state.nodes.find((n) => n.id === ed.source)?.name || ed.source;
+              const tn = state.nodes.find((n) => n.id === ed.target)?.name || ed.target;
+              trace.push(`Hop ${idx + 1} [${ed.branch_id}${ed.superseded ? ", superseded" : ""}]: ${sn} —[${ed.relation}]→ ${tn}`);
+            });
           } else {
             answer = top.e.text;
-            trace.push(`Matched [${top.e.branch_id}] ${top.src} —[${top.e.relation}]→ ${top.tgt}`);
+            trace.push(`Matched [${top.e.branch_id}${top.e.superseded ? ", superseded" : ""}] ${top.src} —[${top.e.relation}]→ ${top.tgt}`);
           }
           if (asOfVal) trace.push(`Bi-Temporal Window: as_of=${asOfVal}`);
         }
@@ -776,31 +857,93 @@
           return;
         }
 
-        // Sandbox ingestion + contradiction resolution
-        const sId = `n_${Date.now()}_s`;
-        const tId = `n_${Date.now()}_t`;
-        let srcName = "Entity", tgtName = text, rel = "REMEMBERS";
-        const arMatch = text.match(/^(.+?)\s+(?:يعمل في|انتقل للعمل في|يستخدم)\s+(.+?)\.?$/);
-        const enMatch = text.match(/^(.+?)\s+(?:works at|uses|switched to)\s+(.+?)\.?$/i);
-        if (arMatch) { srcName = arMatch[1].trim(); tgtName = arMatch[2].trim(); rel = "WORKS_AT"; }
-        else if (enMatch) { srcName = enMatch[1].trim(); tgtName = enMatch[2].trim(); rel = "WORKS_AT"; }
+        // Sandbox ingestion matching memless/providers/local.py extraction & superseding rules
+        const EXCLUSIVE_RELATIONS = new Set([
+          "WORKS_AT", "LIVES_IN", "LOCATED_IN", "USES_CACHE", "USES_DATABASE",
+          "USES_MODEL", "STATUS_IS", "ROLE_IS", "ASSIGNED_TO", "REPORTS_TO",
+        ]);
 
-        let srcNode = state.nodes.find((n) => n.name === srcName);
+        function extractFact(raw) {
+          const s = raw.trim().replace(/[.!؟;]+$/, "");
+          // 1. switched / migrated / moved from X to Y (because ...)
+          let m = s.match(/^(.+?)\s+(?:switched|migrated|moved)\s+(?:from\s+(.+?)\s+)?to\s+(.+?)(?:\s+(?:because|due to|for)\s+(.+))?$/i);
+          if (m) {
+            const subj = m[1].trim(), oldObj = m[2] ? m[2].trim() : null, obj = m[3].trim();
+            const isPlace = /\bmoved\b/i.test(s) && !oldObj;
+            if (isPlace) return { src: subj, tgt: obj, rel: "LIVES_IN", exclusive: true, replaces: oldObj };
+            // Match previous USES_* relation if oldObj exists
+            const prevEdge = oldObj ? state.edges.find((e) => {
+              const sn = state.nodes.find((n) => n.id === e.source)?.name || "";
+              const tn = state.nodes.find((n) => n.id === e.target)?.name || "";
+              return sn.toLowerCase() === subj.toLowerCase() && tn.toLowerCase() === oldObj.toLowerCase() && e.branch_id === state.activeBranch && !e.superseded;
+            }) : null;
+            return { src: subj, tgt: obj, rel: prevEdge ? prevEdge.relation : "USES", exclusive: true, replaces: oldObj };
+          }
+          // 2. Arabic patterns
+          if ((m = s.match(/^(.+?)\s+(?:يعمل في|شغال في|انتقل للعمل في|انضم إلى|انضم الى)\s+(.+)$/)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "WORKS_AT", exclusive: true, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:يعيش في|يسكن في|انتقل إلى|انتقل الى)\s+(.+)$/)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "LIVES_IN", exclusive: true, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:يقع في|موجود في)\s+(.+)$/)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "LOCATED_IN", exclusive: true, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:يستخدم|بيستخدم|اعتمد|اختار)\s+(.+?)(?:\s+(?:بدل|بدلاً من|بدلا من)\s+(.+))?$/)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "USES", exclusive: Boolean(m[3]), replaces: m[3] ? m[3].trim() : null };
+          // 3. English patterns
+          if ((m = s.match(/^(.+?)\s+(?:works at|joined|is employed at)\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "WORKS_AT", exclusive: true, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:lives in|is based in)\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "LIVES_IN", exclusive: true, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:is in|is located in|located in)\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "LOCATED_IN", exclusive: true, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:was\s+)?directed by\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "DIRECTED_BY", exclusive: false, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:was\s+)?born in\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "BORN_IN", exclusive: false, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:uses|adopted|chose|selected|runs on)\s+(.+?)(?:\s+(?:for|as)\s+([A-Za-z0-9_ ]{2,24}))?$/i))) {
+            const role = m[3] ? m[3].trim().toUpperCase().replace(/\s+/g, "_") : null;
+            const rel = role ? (/CACH/i.test(role) ? "USES_CACHE" : `USES_${role}`) : "USES";
+            return { src: m[1].trim(), tgt: m[2].trim(), rel, exclusive: Boolean(role), replaces: null };
+          }
+          if ((m = s.match(/^(.+?)\s+(?:depends on|requires|calls)\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "DEPENDS_ON", exclusive: false, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:owns|maintains|leads|built|created)\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "OWNS", exclusive: false, replaces: null };
+          if ((m = s.match(/^(.+?)\s+(?:loves|likes|enjoys|plays)\s+(.+)$/i)))
+            return { src: m[1].trim(), tgt: m[2].trim(), rel: "LIKES", exclusive: false, replaces: null };
+          // Unmatched facts are strictly additive — NEVER supersede other facts!
+          return { src: "Note", tgt: s, rel: "REMEMBERS", exclusive: false, replaces: null };
+        }
+
+        const uid = () => `${Date.now()}_${++state._seq}`;
+        const extracted = extractFact(text);
+        const sId = `n_${uid()}_s`;
+        const tId = `n_${uid()}_t`;
+        const srcName = extracted.src, tgtName = extracted.tgt, rel = extracted.rel;
+
+        let srcNode = state.nodes.find((n) => n.name.toLowerCase() === srcName.toLowerCase());
         if (!srcNode) { srcNode = { id: sId, name: srcName, type: "Entity", branch_id: state.activeBranch }; state.nodes.push(srcNode); }
-        let tgtNode = state.nodes.find((n) => n.name === tgtName);
+        let tgtNode = state.nodes.find((n) => n.name.toLowerCase() === tgtName.toLowerCase());
         if (!tgtNode) { tgtNode = { id: tId, name: tgtName, type: "Entity", branch_id: state.activeBranch }; state.nodes.push(tgtNode); }
 
+        // ONLY supersede when relation is exclusive (or replacesTarget matches) AND subject + relation match!
         let supersededCount = 0;
-        state.edges.forEach((e) => {
-          if (e.source === srcNode.id && e.relation === rel && e.branch_id === state.activeBranch && !e.superseded) {
-            e.superseded = true;
-            e.valid_to = valid_from;
-            supersededCount++;
-          }
-        });
+        const canSupersede = extracted.exclusive || EXCLUSIVE_RELATIONS.has(rel);
+        if (canSupersede) {
+          state.edges.forEach((e) => {
+            if (e.source !== srcNode.id || e.branch_id !== state.activeBranch || e.superseded) return;
+            const tgtN = state.nodes.find((n) => n.id === e.target)?.name || "";
+            const replacesMatch = extracted.replaces && tgtN.toLowerCase() === extracted.replaces.toLowerCase();
+            const relMatch = e.relation === rel && e.target !== tgtNode.id;
+            if (replacesMatch || relMatch) {
+              e.superseded = true;
+              e.valid_to = valid_from;
+              supersededCount++;
+            }
+          });
+        }
 
         const newEdge = {
-          id: `e_${Date.now()}`,
+          id: `e_${uid()}`,
           source: srcNode.id,
           target: tgtNode.id,
           relation: rel,
@@ -844,6 +987,13 @@
           document.getElementById("askInput").value = btn.dataset.q;
           document.getElementById("askAsOf").value = btn.dataset.asof || "";
           runAsk();
+        });
+      });
+
+      document.querySelectorAll(".quick-rem").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("remText").value = btn.dataset.text;
+          runRemember();
         });
       });
 

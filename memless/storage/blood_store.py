@@ -16,8 +16,11 @@ def _find_blood_binary() -> str | None:
     env_bin = os.environ.get("MEMLESS_BLOOD_BIN")
     if env_bin and Path(env_bin).is_file():
         return env_bin
-    root = Path(__file__).resolve().parent.parent.parent
+    pkg_dir = Path(__file__).resolve().parent.parent
+    root = pkg_dir.parent
     for candidate in (
+        pkg_dir / "bin" / "memless.exe",
+        pkg_dir / "bin" / "memless",
         root / "blood" / "memless.exe",
         root / "blood" / "memless",
         root / "blood" / "engine.exe",

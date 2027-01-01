@@ -11,71 +11,108 @@ permissions:
   id-token: write
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        target: [x86_64, aarch64]
+  linux-x86_64:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: PyO3/maturin-action@v1
-        with:
-          target: ${{ matrix.target }}
-          args: --release --out dist --find-interpreter
-          manylinux: auto
+      - uses: astral-sh/setup-uv@v4
+      - name: Install clang & lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld curl
+      - name: Install Blood 0.0.29
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> $GITHUB_PATH
+      - name: Build Blood Engine & Wheel
+        run: |
+          cd blood && blood test && blood build --release -o memless && cd ..
+          python3 scripts/build_wheel.py --platform manylinux_2_27_x86_64 --binary blood/memless
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-linux-${{ matrix.target }}
-          path: dist
+          name: wheel-linux-x86_64
+          path: dist/*.whl
 
-  windows:
+  linux-aarch64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install clang & lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld curl
+      - name: Install Blood 0.0.29
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> $GITHUB_PATH
+      - name: Build Blood Engine & Wheel
+        run: |
+          cd blood && blood test && blood build --release -o memless && cd ..
+          python3 scripts/build_wheel.py --platform manylinux_2_27_aarch64 --binary blood/memless
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-linux-aarch64
+          path: dist/*.whl
+
+  macos-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install Blood 0.0.29
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> $GITHUB_PATH
+      - name: Build Blood Engine & Wheel
+        run: |
+          cd blood && blood test && blood build --release -o memless && cd ..
+          python3 scripts/build_wheel.py --platform macosx_15_0_arm64 --binary blood/memless
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-macos-arm64
+          path: dist/*.whl
+
+  windows-x86_64:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: PyO3/maturin-action@v1
-        with:
-          target: x64
-          args: --release --out dist --find-interpreter
+      - uses: astral-sh/setup-uv@v4
+      - name: Install LLVM & Blood 0.0.29
+        shell: pwsh
+        run: |
+          choco install llvm -y --no-progress
+          Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.ps1" -OutFile install.ps1
+          pwsh -File install.ps1 -Version 0.0.29
+          Add-Content $env:GITHUB_PATH "$env:LOCALAPPDATA\Programs\Blood\bin"
+      - name: Build Blood Engine & Wheel
+        shell: pwsh
+        run: |
+          cd blood; blood test; blood build --release -o memless.exe; cd ..
+          python scripts/build_wheel.py --platform win_amd64 --binary blood/memless.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-windows
-          path: dist
-
-  macos:
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        target: [x86_64, aarch64]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: PyO3/maturin-action@v1
-        with:
-          target: ${{ matrix.target }}
-          args: --release --out dist --find-interpreter
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wheels-macos-${{ matrix.target }}
-          path: dist
+          name: wheel-windows-x86_64
+          path: dist/*.whl
 
   sdist:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: PyO3/maturin-action@v1
-        with:
-          command: sdist
-          args: --out dist
+      - uses: astral-sh/setup-uv@v4
+      - name: Build sdist
+        run: python3 scripts/build_wheel.py --sdist
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-sdist
-          path: dist
+          name: sdist
+          path: dist/*.tar.gz
 
   publish:
-    needs: [linux, windows, macos, sdist]
+    needs: [linux-x86_64, linux-aarch64, macos-arm64, windows-x86_64, sdist]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Publish all wheels + sdist to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

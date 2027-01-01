@@ -189,6 +189,93 @@
     "zero_llm_indexing_tax": {
       "repo_claim": "$0 write-time LLM cost",
       "verdict": "True technically: deterministic 8-separator parser in blood/facts.blood:13 + inverted index, with the trade-off of only extracting structured facts matching those fixed patterns."
+    },
+    "benchmark_06_longmemeval_s_r5_and_mem0_zep": {
+      "dataset": "xiaowu0162/longmemeval-cleaned (longmemeval_s_cleaned.json, ~48 sessions / ~500 turns / ~115k tokens per Q)",
+      "published_competitors_reference": {
+        "zep_graphiti_paper_jan_2025": {
+          "metric": "71.2% E2E QA accuracy (vs 60.2%-63.8% full-context GPT-4o)",
+          "retrieval_budget": "~50 graph items (~1.6K tokens)",
+          "reader_judge": "GPT-4o",
+          "write_time_llm_cost": "High (LLM per session)"
+        },
+        "mem0_platform_apr_2026": {
+          "metric": "93.4% (committed JSON) / 94.4% (README) E2E QA accuracy (90.4% at Top-50)",
+          "retrieval_budget": "Top-200 results (~6.9K tokens)",
+          "reader_judge": "GPT-5",
+          "write_time_llm_cost": "High (LLM extraction)"
+        },
+        "mem0_independent_r5_and_gpt4o": {
+          "r5_open_harness_mempalace": "30%-45% R@5 (lossy LLM extraction discards verbatim details)",
+          "qa_independent_eval": "49.0% QA accuracy"
+        }
+      },
+      "live_longmemeval_s_120q_stratified": {
+        "questions": 120,
+        "per_category_count": 20,
+        "memless_palace_v2": {
+          "R@5": 88.12,
+          "R@10": 94.65,
+          "Hit@5": 94.17,
+          "Hit@10": 97.5,
+          "by_category_R@5": {
+            "knowledge-update": 95.0,
+            "multi-session": 69.2,
+            "single-session-assistant": 100.0,
+            "single-session-preference": 70.0,
+            "single-session-user": 100.0,
+            "temporal-reasoning": 94.6
+          }
+        },
+        "bm25_okapi": {
+          "R@5": 87.75,
+          "R@10": 92.43,
+          "Hit@5": 93.33,
+          "Hit@10": 95.83,
+          "by_category_R@5": {
+            "knowledge-update": 100.0,
+            "multi-session": 63.6,
+            "single-session-assistant": 95.0,
+            "single-session-preference": 75.0,
+            "single-session-user": 100.0,
+            "temporal-reasoning": 92.9
+          }
+        }
+      },
+      "live_longmemeval_s_18q_with_minilm_and_hybrid": {
+        "questions": 18,
+        "sessions_total": 847,
+        "memless_palace_v2": {
+          "R@5": 86.11,
+          "R@10": 86.11,
+          "Hit@5": 94.44,
+          "Hit@10": 94.44
+        },
+        "bm25_okapi": {
+          "R@5": 87.5,
+          "R@10": 88.89,
+          "Hit@5": 94.44,
+          "Hit@10": 94.44
+        },
+        "real_minilm_l6_v2": {
+          "R@5": 81.94,
+          "R@10": 94.44,
+          "Hit@5": 83.33,
+          "Hit@10": 94.44
+        },
+        "hybrid_palace_minilm_rrf": {
+          "R@5": 87.5,
+          "R@10": 95.83,
+          "Hit@5": 94.44,
+          "Hit@10": 100.0
+        },
+        "hybrid_bm25_minilm_rrf": {
+          "R@5": 93.06,
+          "R@10": 95.83,
+          "Hit@5": 100.0,
+          "Hit@10": 100.0
+        }
+      }
     }
   }
 }

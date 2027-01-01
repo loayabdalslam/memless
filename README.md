@@ -96,6 +96,32 @@ We ran a **strict, apples-to-apples benchmark audit** against real neural models
 | `FAISS HNSW32` (100k × 384d CPU) | `957.1` | — | **25.3× faster** than brute-force `FlatIP` |
 | `FAISS FlatIP` (100k × 384d CPU) | `24,213.6` | — | Exhaustive O(N) scan (not fair vs key lookup) |
 
+### 06 · `LongMemEval-S` (~500 turns / ~115K tokens per Q) vs <img src="landing/assets/mem0.png" width="18" valign="middle" /> Mem0 &amp; <img src="landing/assets/zep.png" width="18" valign="middle" /> Zep
+
+**A. Live `longmemeval_s_cleaned.json` — 120 stratified questions (20/category, ~5,800 sessions, `$0` LLM):**
+| System | Session `R@5` | Session `R@10` | `Hit@5` | `Hit@10` |
+| :--- | ---: | ---: | ---: | ---: |
+| **Memless `Palace v2`** | **`88.12%`** | **`94.65%`** | **`94.17%`** | **`97.50%`** |
+| `BM25Okapi` (standard) | `87.75%` | `92.43%` | `93.33%` | `95.83%` |
+
+*(Per-category `R@5` for Palace v2: `single-session-user` **100%**, `single-session-assistant` **100%**, `knowledge-update` **95.0%**, `temporal-reasoning` **94.6%**, `single-session-preference` **70.0%**, `multi-session` **69.2%**.)*
+
+**B. Live `longmemeval_s_cleaned.json` — 18 stratified questions (847 sessions) with real `all-MiniLM-L6-v2` + Hybrid RRF:**
+| System | Session `R@5` | Session `R@10` | `Hit@5` | `Hit@10` |
+| :--- | ---: | ---: | ---: | ---: |
+| **`Hybrid (BM25 + MiniLM RRF)`** | **`93.06%`** | **`95.83%`** | **`100.00%`** | **`100.00%`** |
+| **`Hybrid (Palace v2 + MiniLM RRF)`** | `87.50%` | **`95.83%`** | `94.44%` | **`100.00%`** |
+| `BM25Okapi` | `87.50%` | `88.89%` | `94.44%` | `94.44%` |
+| Memless `Palace v2` | `86.11%` | `86.11%` | `94.44%` | `94.44%` |
+| `all-MiniLM-L6-v2` (384d Neural) | `81.94%` | `94.44%` | `83.33%` | `94.44%` |
+
+**C. <img src="landing/assets/mem0.png" width="16" valign="middle" /> Mem0 &amp; <img src="landing/assets/zep.png" width="16" valign="middle" /> Zep (Graphiti) Reference Metrics on `LongMemEval-S`:**
+| System | Metric (Source) | Retrieval Budget | Judge / Reader | Write-Time LLM Cost |
+| :--- | :--- | :--- | :--- | :--- |
+| <img src="landing/assets/zep.png" width="15" valign="middle" /> **Zep / Graphiti** *(paper, Jan 2025)* | `71.2%` E2E QA *(no raw R@5 published)* | ~50 graph items (~1.6K tok) | `GPT-4o` | High (LLM per session) |
+| <img src="landing/assets/mem0.png" width="15" valign="middle" /> **Mem0 Platform** *(Apr 2026)* | `93.4%–94.4%` E2E QA (`90.4%` @ Top-50) | **Top-200** (~6.9K tok) | `GPT-5` | High (LLM extraction) |
+| <img src="landing/assets/mem0.png" width="15" valign="middle" /> **Mem0** *(independent open R@5 / MemPalace)* | **`30%–45%` R@5** (`49.0%` QA) | **Top-5** (fair) | None / `GPT-4o` | High (LLM extraction) |
+
 > **Zero LLM Indexing Tax:** Verified 100% true — `blood/facts.blood` extracts facts deterministically using 8 fixed separators (`" works at "`, `" uses "`, `" يعمل في "`, etc.) with zero LLM calls.  
 > **16-Shard Throughput:** `3.36M ops/s` (`50,000` in-RAM link inserts in `14.86 ms`) — RAM-only microbenchmark, not durable disk writes.
 

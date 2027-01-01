@@ -18,5 +18,9 @@ All previous numerical outputs were **mathematically reproducible** (e.g. `91.33
    - 2-col (`src, tgt`, no rel, zero timestamps): **MCSR v1 `3.83 B/edge` (`1.13 MB`)** vs **DuckDB `5.11 B/edge` (`1.51 MB`)** (`1.33×` smaller, not `7.07×`).
    - 5-col (`src, tgt, rel_id`, unix µs timestamps): **MCSR v1 `13.34 B/edge` (`3.94 MB`)** vs **DuckDB `16.95 B/edge` (`5.01 MB`)** (`1.27×` smaller).
 5. **Zero LLM Indexing Tax:** Confirmed **100% technically true** — deterministic rule-based extraction (`blood/facts.blood`) with no LLM API call per write, trading off free-form phrasing outside its supported patterns.
+6. **LongMemEval-S (`longmemeval_s_cleaned.json`, ~48 sessions / ~500 turns / ~115K tokens per Q) & Mem0 / Zep Comparison:**
+   - **120 stratified questions (20/category, ~5,800 sessions, $0 LLM cost):** `Memless Palace v2` scores **`88.12%` R@5 · `94.65%` R@10 · `94.17%` Hit@5 · `97.50%` Hit@10** vs `BM25Okapi` `87.75%` R@5 · `92.43%` R@10.
+   - **18 stratified questions (847 sessions) with real `all-MiniLM-L6-v2` + Hybrid RRF:** `Hybrid (BM25 + MiniLM RRF)` **`93.06%` R@5 · `100.0%` Hit@5/Hit@10**, `Hybrid (Palace v2 + MiniLM RRF)` `87.50%` R@5 · **`95.83%` R@10 · `100.0%` Hit@10**.
+   - **Mem0 & Zep reference:** Zep/Graphiti paper (Jan 2025): `71.2%` E2E QA (`GPT-4o`, ~50 graph items / ~1.6K tok); Mem0 Platform (Apr 2026): `93.4%–94.4%` E2E QA (`GPT-5`, Top-200 / ~6.9K tok; `90.4%` @ Top-50); independent open `R@5` harness (MemPalace): Mem0 **`30%–45%` R@5** (`49.0%` QA w/ `GPT-4o`). Neither Mem0 nor Zep publishes raw `R@5`.
 
 Raw files preserved for transparency: `win_sparse1.csv`, `win_real1.csv`, `win_shard.json`, `win_bench10k.csv`, `neural_rag_1m.json`, `blood_hf_suite.json`, `memless_benchmark_audit_report.md`, `memless_benchmark_audit_results.json`.

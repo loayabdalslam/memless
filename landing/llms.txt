@@ -1,34 +1,60 @@
 # Memless
 
-> Hyper-compressed, Rust-powered Agentic Graph Database with Natural Language Querying (Arabic & English), Bi-Temporal Memory, Git-Like Branching, Execution Provenance, and native MCP support. Built by Loaii abdalslam at Racore Labs.
+> Fast, local-first lexical and graph memory layer for AI agents — built natively in Blood 0.0.29 (legacy Rust core removed). Features Memory Palace v2, GraphDSL, bi-temporal time-travel (`as_of`), Git-like memory branching, MCSR v1 compression, 16-shard partitioning, Python SDK, FastAPI REST, Browser Studio IDE, and native MCP stdio server. Built by Loaii abdalslam at Racore.xyz Labs.
 
 - Website: https://memless.racore.xyz/
+- Fair Benchmark Reports: https://memless.racore.xyz/#reports
 - Documentation & Tutorials: https://memless.racore.xyz/docs.html
-- Interactive Studio IDE: https://memless.racore.xyz/studio.html
+- Interactive Browser Studio IDE: https://memless.racore.xyz/studio.html
 - Source Repository: https://github.com/loayabdalslam/memless
-- Contact: hi@racore.xyz · loaiabdalslam@gmail.com
+- Raw Fair Audit Report: https://github.com/loayabdalslam/memless/blob/main/blood/results/memless_benchmark_audit_report.md
+- Raw Fair Audit JSON: https://github.com/loayabdalslam/memless/blob/main/blood/results/memless_benchmark_audit_results.json
+- Official Contact & Enterprise Plans: hi@racore.xyz
 
-## Core Architecture
-- **RustMemoryPalace**: Root-Skeleton BM25+ + bigram entity phrases + rare-entity bridge graphs + session-diverse spreading activation.
-- **Compressed CSR Storage**: Delta + Varint compressed adjacency achieving `8.08 bytes/edge` on real `FB15k-237` (2.39 MB for 310,116 triples — 3.35x smaller than DuckDB).
-- **1-Bit POPCNT Binary Vectors**: 256-dim binary quantized vectors (`37.25 GB` for 1B vectors; `0.55 MB` and `0.045 ms` Top-10 search on 14,541 entities).
-- **Bi-Temporal Time-Travel (`as_of`)**: Separate World Time (`valid_from`, `valid_to`) and Transaction Time (`recorded_at`, `invalidated_at`, `superseded_by`) with automatic contradiction resolution.
-- **Git-Like Memory Branching**: `fork_branch()`, `merge_branch()`, `discard_branch()` for safe agent sandboxing.
-- **Execution Provenance**: `Agent -> Run -> Step -> ToolCall -> Decision` lineage graph.
+## Core Architecture (Blood 0.0.29)
+- **Memory Palace v2 (`blood/palace.blood`)**: Inverted title index, Arabic/English normalization, light stemming, consonant root skeletons, and entity-bridge spreading activation.
+- **GraphDSL & Multi-Hop Router (`blood/dsl.blood`)**: Deterministic AR/EN NL-to-GraphDSL compiler (`traverse`, `aggregate`, `shortest_path`, `trace_provenance`) and iterative planner.
+- **BM25+ & Hybrid RRF (`blood/retrieval.blood`)**: BM25+ with exact coverage & phrase bonus fused with 256-bit `POPCNT` binary vectors via Reciprocal Rank Fusion.
+- **MCSR v1 Compressed Temporal CSR (`blood/csr.blood`)**: Delta + varint compressed adjacency with O(1) disk seek and half-open validity intervals (`3.83 B/edge` 2-col; `13.34 B/edge` full 5-col with rel_id + microsecond timestamps).
+- **16-Shard Engine & TCP Cluster (`blood/sharding.blood`, `blood/cluster.blood`)**: FNV-1a consistent hash ring across 16 shards (`3.36M RAM ops/s`) with tenant isolation plus local RF=2/3 TCP replication.
+- **Persistent NDJSON Worker & Python SDK (`blood/worker.blood`, `memless/storage/blood_store.py`)**: Zero-Rust Python SDK speaking directly to the compiled Blood binary.
+- **Storage Mode**: Hybrid — in-memory (RAM) search & graph compute, durable atomic on-disk journal (`MEMLESS1`), plus direct O(1) on-disk seek for `.mcsr` graphs.
 
-## Verified Hugging Face Benchmarks
-1. **LongMemEval (`xiaowu0162/longmemeval`, 479 conversations / 10,960 turns)**:
-   - `93.5%` Evidence Hit@10, `86.8%` Hit@5, `73.9%` Turn Recall@5 in `0.0197 ms` p50 (5.2x faster than Pure Vector RAG's `0.1018 ms`) at `$0` LLM indexing tax.
-2. **HotpotQA (`hotpotqa/hotpot_qa`, 1,000 distractor validation questions)**:
-   - `91.3%` Recall@5 (+27.3 pts vs Vector RAG's `64.0%`), `83.8%` Full Multi-Hop Bridge Hit@5 (2.12x Vector RAG), `0.0169 ms` p50 latency.
-3. **FB15k-237 (`KGraph/FB15k-237`, 310,116 real triples)**:
-   - `8.08 B/edge`, `41.73 ms` ingest (`7.43M edges/s`), `0.007 ms` 2-hop BFS (`0.006 ms` in 16-Shard Rust — 1,202x faster than DuckDB).
+## Fair Audited Benchmarks (Apples-to-Apples, Jan 2027)
+Audited on Intel Xeon 6985P-C (2 vCPU, 7.8 GiB RAM, Linux x86_64) against real `BAAI/bge-small-en-v1.5`, `all-MiniLM-L6-v2`, `rank_bm25.BM25Okapi`, `FAISS HNSW32`, `Python dict`, and same-schema `DuckDB`.
 
-## Quickstart CLI & Python
-```bash
-pip install memless
-uvx memless demo
-uvx memless --db agent.wal studio
-uvx memless --db agent.wal serve --port 8080
-uvx memless --db agent.wal mcp
+1. **HotpotQA (`hotpotqa/hotpot_qa`, 200 validation questions)**:
+   - `Hybrid (Palace v2 + BGE-small RRF)` **#1 overall**: `74.25%` R@2, `91.50%` R@5, `52.00%` Bridge@2, `83.50%` Bridge@5.
+   - Standalone `Memless Palace v2` (no neural model): `71.75%` R@2, `90.50%` R@5, `49.00%` Bridge@2, `82.00%` Bridge@5 (beats `BM25Okapi` `83.00%` R@5 and `all-MiniLM-L6-v2` `78.75%` R@5).
+   - `BAAI/bge-small-en-v1.5`: `72.50%` R@2, `87.00%` R@5, `49.50%` Bridge@2, `74.50%` Bridge@5.
+2. **LongMemEval (`longmemeval_oracle`, 150 questions / 4,564 turns)**:
+   - `Hybrid (Palace v2 + BGE-small RRF)` **#1 overall**: `93.33%` Hit@5, `95.33%` Hit@10, `72.00%` Turn R@5.
+   - Standalone `Memless Palace v2`: `91.33%` Hit@5, `95.33%` Hit@10 (beats `BGE-small` `88.00%`, `BM25Okapi` `84.67%`, and `MiniLM` `76.67%` at Hit@5).
+   - Caveat: `longmemeval_oracle` averages ~30.4 turns/question (Top-10 covers ~1/3 of turns).
+3. **Paraphrased Semantic Queries (25 facts, zero exact word overlap)**:
+   - Real neural models (`BAAI/bge-small-en-v1.5` and `all-MiniLM-L6-v2`): `25/25 (100%)`.
+   - Standalone lexical `Memless Palace v2`: `7/25 (28.0%)` Top-1, `9/25 (36.0%)` Hit@3. Recommendation: pair Memless with a neural encoder via Hybrid RRF for paraphrase-heavy queries.
+4. **Fair Graph Compression (`KGraph/FB15k-237`, 310,116 triples)**:
+   - Fair 2-col (no rel, zero timestamps): `MCSR v1` `3.83 B/edge` (`1.13 MB`) vs `DuckDB` `5.11 B/edge` (`1.51 MB`) — `1.33x` smaller.
+   - Full 5-col (`rel_id` + microsecond timestamps): `MCSR v1` `13.34 B/edge` (`3.94 MB`) vs `DuckDB` `16.95 B/edge` (`5.01 MB`) — `1.27x` smaller.
+5. **Exact Key Lookup (1M Unihan) & Zero LLM Tax**:
+   - `Python dict` `1.187 µs` vs `Blood memless_key` `2.500 µs` (`200/200` exact). `FAISS HNSW32` (100k CPU) runs in `957.1 µs` vs brute-force `FlatIP` `24,213.6 µs`.
+   - Zero write-time LLM cost is 100% verified (deterministic 8-separator extraction in `blood/facts.blood`).
+
+6. **LongMemEval-S (`longmemeval_s_cleaned.json`, ~48 sessions / ~500 turns / ~115K tokens per Q) vs Mem0 & Zep**:
+   - 120 stratified questions (20/category, ~5,800 sessions, $0 LLM cost): `Memless Palace v2` scores `88.12%` R@5, `94.65%` R@10, `94.17%` Hit@5, `97.50%` Hit@10 (vs `BM25Okapi` `87.75%` R@5).
+   - 18 stratified questions (847 sessions) with real `all-MiniLM-L6-v2` + Hybrid RRF: `Hybrid (BM25 + MiniLM)` `93.06%` R@5 / `100%` Hit@5 & Hit@10; `Hybrid (Palace v2 + MiniLM)` `87.50%` R@5 / `95.83%` R@10 / `100%` Hit@10.
+   - Competitor references (neither publishes raw R@5): Zep/Graphiti paper (Jan 2025) `71.2%` E2E QA (`GPT-4o`, ~50 graph items / ~1.6K tok); Mem0 Platform (Apr 2026) `93.4%-94.4%` E2E QA (`GPT-5`, Top-200 / ~6.9K tok; `90.4%` @ Top-50); independent open `R@5` harness (MemPalace) reports Mem0 at `30%-45%` R@5 (`49.0%` QA w/ `GPT-4o`).
+
+## Licensing & Pricing
+- **Developers, Students & Open Source**: Free & open use (local Blood engine, Python SDK, Browser Studio, MCP server).
+- **Enterprise & Commercial Teams**: Please contact us directly for a simple, genuinely low-cost commercial plan at `hi@racore.xyz`.
+
+## Quickstart
+```sh
+git clone https://github.com/loayabdalslam/memless.git
+cd memless/blood
+blood check && blood test && blood build --release -o memless
+./memless demo.db remember "OrderService switched from Redis to Dragonfly."
+./memless demo.db route "What changed for OrderService and why?"
 ```

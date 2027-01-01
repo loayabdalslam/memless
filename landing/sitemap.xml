@@ -3,29 +3,37 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://memless.racore.xyz/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://memless.racore.xyz/og-preview.png</image:loc>
-      <image:title>Memless v0.4 — RustMemoryPalace Agentic Graph Database</image:title>
+      <image:title>Memless v0.5 — Blood-Powered Agentic Graph Database (Fair Audited Benchmarks)</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://memless.racore.xyz/docs.html</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://memless.racore.xyz/og-preview.png</image:loc>
+      <image:title>Memless /docs — Architecture, GraphDSL, Tutorials &amp; API</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://memless.racore.xyz/studio.html</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://memless.racore.xyz/og-preview.png</image:loc>
+      <image:title>Memless Studio — Interactive Agentic Graph, Time-Travel &amp; Branching IDE</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://memless.racore.xyz/llms.txt</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

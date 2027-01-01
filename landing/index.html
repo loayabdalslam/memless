@@ -15,6 +15,74 @@
   <meta property="og:url" content="https://memless.racore.xyz/" />
   <meta property="og:image" content="https://memless.racore.xyz/og-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <meta name="author" content="Loaii abdalslam — Racore.xyz Labs" />
+  <meta name="keywords" content="Memless, Blood 0.0.29, AI agent memory, GraphRAG, HotpotQA, LongMemEval-S, Mem0 alternative, Zep Graphiti alternative, bi-temporal memory, memory branching, MCP server, Arabic English graph database" />
+  <link rel="alternate" type="text/plain" title="LLMs Context (AEO)" href="https://memless.racore.xyz/llms.txt" />
+  <meta property="og:site_name" content="Memless" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Memless v0.5 — Blood-Powered Agentic Graph Database (Fair Audited Benchmarks)" />
+  <meta name="twitter:title" content="Memless v0.5 — stupidly fast memory for AI agents (Blood 0.0.29)" />
+  <meta name="twitter:description" content="Audited apples-to-apples vs BGE-small, MiniLM, BM25Okapi, DuckDB, Mem0 &amp; Zep. Hybrid RRF hits 91.5% HotpotQA R@5 and 93.06% LongMemEval-S R@5 at $0 LLM indexing tax." />
+  <meta name="twitter:image" content="https://memless.racore.xyz/og-preview.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Memless",
+        "softwareVersion": "0.5.0",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Agentic Graph Database & Memory Layer",
+        "operatingSystem": "Linux, macOS (arm64), Windows",
+        "programmingLanguage": ["Blood", "Python"],
+        "url": "https://memless.racore.xyz/",
+        "image": "https://memless.racore.xyz/og-preview.png",
+        "author": { "@type": "Person", "name": "Loaii abdalslam", "email": "hi@racore.xyz" },
+        "publisher": { "@type": "Organization", "name": "Racore.xyz Labs", "email": "hi@racore.xyz" },
+        "description": "Local-first lexical and graph memory layer for AI agents rebuilt natively in Blood 0.0.29. Features Memory Palace v2, GraphDSL, bi-temporal time-travel, Git-like branching, MCSR v1 compression, Python SDK, FastAPI REST, Browser Studio, and MCP server.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free and open for individual developers, students, and open-source builders. Low-cost enterprise plans available via hi@racore.xyz."
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Memless compare to Mem0 and Zep on LongMemEval-S?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On longmemeval_s_cleaned.json (~48 sessions / ~500 turns / ~115K tokens per question), Memless Palace v2 achieves 88.12% Session R@5 and 97.50% Hit@10 across 120 stratified questions at $0 write-time LLM cost, and Hybrid (BM25 + MiniLM RRF) achieves 93.06% R@5 and 100% Hit@10 across 18 stratified questions. Mem0 and Zep do not publish raw R@5 (they publish LLM-judged E2E QA: Zep 71.2% w/ GPT-4o at ~1.6K tok, Mem0 Platform 93.4%-94.4% w/ GPT-5 at Top-200 / ~6.9K tok); independent open R@5 evaluation reports Mem0 at 30%-45% R@5."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Memless run in memory or on disk?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Memless is hybrid: retrieval and graph compute run in RAM inside the native Blood 0.0.29 process, persistence uses an atomic on-disk journal (MEMLESS1), and MCSR v1 compressed temporal graphs support both direct O(1) on-disk seek and in-RAM traversal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Memless free for developers and what about enterprise pricing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Memless is free and open for developers, students, and open-source projects. For commercial enterprise deployments, contact hi@racore.xyz for a simple, affordable plan."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -813,6 +881,15 @@
       .reveal { opacity: 1; transform: none; }
       .bar-fill { transition: none; }
     }
+      .comp-icon { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; border: 1px solid rgba(255,221,212,.18); vertical-align: middle; background: #fff; flex: 0 0 auto; }
+    .comp-icon-lg { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; border: 1px solid rgba(255,221,212,.22); background: #fff; }
+    .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .cat-cell { background: #0b090a; border: 1px solid var(--rule); border-radius: 7px; padding: 11px 13px; }
+    .cat-name { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+    .cat-val { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--ink); }
+    .cat-val span { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+    @media (max-width: 720px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
+
   </style>
 </head>
   <body class="blood-sheet">
@@ -973,6 +1050,7 @@
       <a class="jump-chip" href="#r3"><span>03</span>Paraphrase Reality</a>
       <a class="jump-chip" href="#r4"><span>04</span>Compression vs DuckDB</a>
       <a class="jump-chip" href="#r5"><span>05</span>1M Key Lookup &amp; HNSW</a>
+      <a class="jump-chip" href="#r6"><span>06</span>Mem0 &amp; Zep (LongMemEval-S)</a>
       <a class="jump-chip" href="#scorecard"><span>∑</span>Audit Summary</a>
       <a class="jump-chip" href="#features"><span>◆</span>Features</a>
     </div>
@@ -1186,6 +1264,80 @@
     </div>
   </section>
 
+  <!-- REPORT 06 — LongMemEval-S vs Mem0 & Zep (Official Icons!) -->
+  <section class="band" id="r6">
+    <div class="wrap">
+      <article class="report-card reveal">
+        <div class="report-top">
+          <div>
+            <div class="report-num">Report 06 &nbsp;/&nbsp; LongMemEval-S (~500 turns · ~115K tok/Q) &nbsp;/&nbsp; Mem0 &amp; Zep</div>
+            <h2 class="report-title">Full-scale <span style="color:var(--blood-bright);">LongMemEval-S</span> vs Mem0 &amp; Zep</h2>
+            <p class="report-plain">Testing the real <strong><span class="mono">longmemeval_s_cleaned.json</span></strong> benchmark (~48 sessions &amp; ~115K tokens per question!) across <strong>120 stratified questions</strong> (20 per category, ~5,800 sessions) — plus a direct <strong>Mem0 &amp; Zep (Graphiti)</strong> comparison with honest metric labels.</p>
+          </div>
+          <div class="report-badge">
+            <div class="report-badge-val">93.06%</div>
+            <div class="report-badge-lbl">Hybrid R@5 · 100% Hit@10</div>
+          </div>
+        </div>
+
+        <div class="who-strip">
+          <div class="who-pill" style="display:flex;align-items:center;gap:10px;">
+            <img class="comp-icon-lg" src="/assets/mem0.png" alt="Mem0 official logo" />
+            <div><strong>Mem0</strong> *(open R@5 eval)*: <em>30%–45% R@5</em> · Platform: 93.4%–94.4% QA w/ GPT-5 @ <strong>Top-200</strong> (~6.9K tok)</div>
+          </div>
+          <div class="who-pill" style="display:flex;align-items:center;gap:10px;">
+            <img class="comp-icon-lg" src="/assets/zep.png" alt="Zep official logo" />
+            <div><strong>Zep / Graphiti</strong> *(paper, Jan 2025)*: <em>71.2% QA</em> w/ GPT-4o (~50 graph items, ~1.6K tok) · high LLM cost</div>
+          </div>
+          <div class="who-pill" style="display:flex;align-items:center;gap:10px;">
+            <img class="comp-icon-lg" src="/favicon.svg" alt="Memless logo" style="background:#090909;" />
+            <div><strong>Memless Palace v2</strong> *(120Q live)*: <em>88.12% R@5 · 97.50% Hit@10</em> at <strong>$0 LLM cost</strong></div>
+          </div>
+        </div>
+
+        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Strict Session R@5 on LongMemEval-S (higher is better — live runs + independent Mem0 R@5 ref)</div>
+        <div class="bars">
+          <div class="bar-row is-win"><div class="bar-name"><img class="comp-icon" src="/favicon.svg" alt="Memless" style="background:#090909;" /><span class="win-dot">#1</span>Hybrid BM25 + MiniLM (18Q)</div><div class="bar-track"><div class="bar-fill" data-w="93.06"></div></div><div class="bar-val">93.06% · 100% Hit@5</div></div>
+          <div class="bar-row is-win"><div class="bar-name"><img class="comp-icon" src="/favicon.svg" alt="Memless" style="background:#090909;" />Memless Palace v2 (120Q)</div><div class="bar-track"><div class="bar-fill" data-w="88.12"></div></div><div class="bar-val">88.12% · 97.5% Hit@10</div></div>
+          <div class="bar-row is-mid"><div class="bar-name"><img class="comp-icon" src="/favicon.svg" alt="Memless" style="background:#090909;" />Hybrid Palace v2 + MiniLM (18Q)</div><div class="bar-track"><div class="bar-fill" data-w="87.5"></div></div><div class="bar-val">87.50% · 100% Hit@10</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">BM25Okapi (120Q)</div><div class="bar-track"><div class="bar-fill" data-w="87.75"></div></div><div class="bar-val">87.75% · 95.8% Hit@10</div></div>
+          <div class="bar-row"><div class="bar-name">all-MiniLM-L6-v2 (18Q)</div><div class="bar-track"><div class="bar-fill" data-w="81.94"></div></div><div class="bar-val">81.94% · 94.4% Hit@10</div></div>
+          <div class="bar-row"><div class="bar-name"><img class="comp-icon" src="/assets/mem0.png" alt="Mem0" />Mem0 (open R@5 harness*)</div><div class="bar-track"><div class="bar-fill" data-w="37.5"></div></div><div class="bar-val">30–45% R@5* (LLM)</div></div>
+        </div>
+
+        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:20px;">Per-Category R@5 — Memless Palace v2 vs BM25Okapi (120Q Stratified, 20/category)</div>
+        <div class="cat-grid">
+          <div class="cat-cell"><div class="cat-name">single-session-user</div><div class="cat-val">100.0% <span>vs 100.0%</span></div></div>
+          <div class="cat-cell"><div class="cat-name">single-session-assistant</div><div class="cat-val" style="color:var(--blood-bright);">100.0% <span>vs 95.0%</span></div></div>
+          <div class="cat-cell"><div class="cat-name">knowledge-update</div><div class="cat-val">95.0% <span>vs 100.0%</span></div></div>
+          <div class="cat-cell"><div class="cat-name">temporal-reasoning</div><div class="cat-val" style="color:var(--blood-bright);">94.6% <span>vs 92.9%</span></div></div>
+          <div class="cat-cell"><div class="cat-name">single-session-preference</div><div class="cat-val">70.0% <span>vs 75.0%</span></div></div>
+          <div class="cat-cell"><div class="cat-name">multi-session</div><div class="cat-val" style="color:var(--blood-bright);">69.2% <span>vs 63.6%</span></div></div>
+        </div>
+
+        <details class="raw-data" open>
+          <summary>Mem0 &amp; Zep published references vs strict R@5 (honest side-by-side)</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>System</th><th>Reported Metric &amp; Source</th><th>Retrieval Budget</th><th>Reader / Judge</th><th>Write LLM Cost</th></tr></thead>
+              <tbody>
+                <tr class="win-row"><td><img class="comp-icon" src="/favicon.svg" alt="Memless" style="background:#090909;margin-right:6px;" />Hybrid (BM25 + MiniLM, 18Q)</td><td>93.06% R@5 · 100% Hit@10 (live)</td><td>Top-5 / Top-10</td><td>None (retrieval)</td><td>$0</td></tr>
+                <tr class="win-row"><td><img class="comp-icon" src="/favicon.svg" alt="Memless" style="background:#090909;margin-right:6px;" />Memless Palace v2 (120Q)</td><td>88.12% R@5 · 97.50% Hit@10 (live)</td><td>Top-5 / Top-10</td><td>None (retrieval)</td><td>$0</td></tr>
+                <tr><td><img class="comp-icon" src="/assets/zep.png" alt="Zep" style="margin-right:6px;" />Zep / Graphiti (Jan 2025 paper)</td><td>71.2% E2E QA (no raw R@5 pub.)</td><td>~50 graph items (~1.6K tok)</td><td>GPT-4o</td><td>High (per session)</td></tr>
+                <tr><td><img class="comp-icon" src="/assets/mem0.png" alt="Mem0" style="margin-right:6px;" />Mem0 Platform (Apr 2026)</td><td>93.4%–94.4% QA (90.4% @ Top-50)</td><td>Top-200 (~6.9K tok)</td><td>GPT-5</td><td>High (LLM extract)</td></tr>
+                <tr><td><img class="comp-icon" src="/assets/mem0.png" alt="Mem0" style="margin-right:6px;" />Mem0 (MemPalace open R@5*)</td><td>30%–45% R@5 · 49.0% QA</td><td>Top-5 (fair)</td><td>None / GPT-4o</td><td>High (LLM extract)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <div class="report-note">
+          <strong>Honest caveat:</strong> Neither Mem0 nor Zep publishes raw <span class="mono">R@5</span> on LongMemEval-S — they report LLM-judged E2E QA accuracy with larger context budgets. Their <span class="mono">Mem0</span> <span class="mono">30%–45% R@5</span> range comes from the open MemPalace harness where lossy LLM extraction discards verbatim details.
+          <br /><a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/benchmarks/run_longmemeval_s_r5.py" target="_blank" rel="noopener">Inspect run_longmemeval_s_r5.py ↗</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <!-- AUDIT SUMMARY SCORECARD -->
   <section class="band" id="scorecard">
     <div class="wrap">
@@ -1201,6 +1353,7 @@
             <tbody>
               <tr class="win-row"><td>HotpotQA Multi-Hop (200Q)</td><td class="win-mark">Hybrid Palace v2 + BGE-small</td><td>91.50% R@5 · 52.00% Bridge@2 · 83.50% Bridge@5</td></tr>
               <tr class="win-row"><td>LongMemEval Oracle (150Q / 4,564 turns)</td><td class="win-mark">Hybrid Palace v2 + BGE-small</td><td>93.33% Hit@5 · 95.33% Hit@10 · 72.00% Turn R@5</td></tr>
+              <tr class="win-row"><td>LongMemEval-S (120Q / 18Q vs <img class="comp-icon" src="/assets/mem0.png" alt="Mem0" style="width:15px;height:15px;" /> <img class="comp-icon" src="/assets/zep.png" alt="Zep" style="width:15px;height:15px;" />)</td><td class="win-mark">Memless / Hybrid RRF</td><td>88.12% R@5 (Palace 120Q) · 93.06% (Hybrid 18Q) vs Mem0 30–45% R@5*</td></tr>
               <tr><td>Semantic Paraphrase (25 facts)</td><td class="tie-mark">Neural RAG (BGE / MiniLM)</td><td>25/25 (100%) vs Palace v2 7/25 (28%)</td></tr>
               <tr><td>Graph Compression (FB15k-237, fair schema)</td><td class="win-mark">Memless MCSR v1</td><td>1.33× smaller (2-col) · 1.27× smaller (full 5-col)</td></tr>
               <tr><td>Exact Primary-Key Lookup (1M Unihan)</td><td class="tie-mark">Python dict / Blood memless_key</td><td>1.19 µs vs 2.50 µs (not comparable to FlatIP)</td></tr>

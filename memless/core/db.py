@@ -29,7 +29,7 @@ from memless.query.dsl import GraphDSLExecutor, GraphQueryPlan
 from memless.query.multihop import MultiHopPlanner
 from memless.query.router import QueryRouter
 from memless.query.semantic import HybridSemanticRetriever
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 class MemlessDB:
@@ -44,8 +44,8 @@ class MemlessDB:
         embedder: EmbeddingProvider | None = None,
         llm: LLMProvider | None = None,
     ) -> None:
-        self.store = RustGraphStore(db_path=db_path)
-        self.backend = "rust"
+        self.store = BloodGraphStore(db_path=db_path)
+        self.backend = self.store.backend
         self.embedder: EmbeddingProvider = embedder or LocalHashEmbeddingProvider()
         self.llm: LLMProvider = llm or LocalHeuristicLLMProvider()
 

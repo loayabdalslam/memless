@@ -1,21 +1,23 @@
 namespace memless
 
-// Sparse cosine retrieval over unit-length binary TF-IDF vectors.
+// Sparse cosine retrieval, BM25+ with exact coverage & phrase adjacency bonus,
+// and Hybrid Reciprocal Rank Fusion (BM25+ + 256-bit POPCNT + Palace bridges).
+
 pub fn weight(total: u64, freq: u64) -> f64 {
-    1.0 + std.f64.ln((total.to_f64()+1.0)/(freq.to_f64()+1.0))
+    1.0 + std.f64.ln((total.to_f64() + 1.0) / (freq.to_f64() + 1.0))
 }
 
 pub fn norms(g: Graph) -> Vec<f64> {
     let out: Vec<f64> = []
     for row in g.rows {
-        let seen: Map<str,bool> = Map.new()
+        let seen: Map<str, bool> = Map.new()
         let sum: f64 = 0.0
         for word in tokens(row) {
             if seen.contains(word) { continue }
-            seen.insert(word.clone(),true)
+            seen.insert(word.clone(), true)
             if g.postings.get_view(word) is .Some(ids) {
-                let w = weight(g.rows.len(),ids.len())
-                sum += w*w
+                let w = weight(g.rows.len(), ids.len())
+                sum += w * w
             }
         }
         out.push(std.f64.sqrt(sum))
@@ -26,20 +28,20 @@ pub fn norms(g: Graph) -> Vec<f64> {
 pub fn retrieve(g: Graph, lengths: Vec<f64>, q: str, mut scores: Vec<f64>, mut touched: Vec<u64>) -> str {
     let best: f64 = 0.0
     let winner: u64 = 0
-    let seen: Map<str,bool> = Map.new()
+    let seen: Map<str, bool> = Map.new()
     for term in tokens(q) {
         if seen.contains(term) { continue }
-        seen.insert(term.clone(),true)
+        seen.insert(term.clone(), true)
         if g.postings.get_view(term) is .Some(ids) {
-            let w = weight(g.rows.len(),ids.len())
+            let w = weight(g.rows.len(), ids.len())
             for id in ids {
                 if scores[id] == 0.0 { touched.push(id) }
-                scores[id] += w*w
+                scores[id] += w * w
             }
         }
     }
     for id in touched {
-        let s = scores[id]/lengths[id]
+        let s = scores[id] / lengths[id]
         scores[id] = 0.0
         if s > best || (s == best && id > winner) {
             best = s
@@ -50,46 +52,201 @@ pub fn retrieve(g: Graph, lengths: Vec<f64>, q: str, mut scores: Vec<f64>, mut t
     if best == 0.0 { "" } else { g.rows[winner].clone() }
 }
 
+// Improved BM25+ retriever using inverted index, length normalization,
+// and exact coverage + ordered bigram adjacency bonus on top candidates.
+pub fn bm25_plus_topk(g: Graph, q: str, k: u64) -> Vec<str> {
+    let n = g.rows.len()
+    if n == 0 || k == 0 { return [] }
+    let q_terms = tokens(q)
+    if q_terms.len() == 0 { return [] }
+    let q_unique: Vec<str> = []
+    let seen: Map<str, bool> = Map.new()
+    for t in q_terms {
+        if t != "" && !seen.contains(t) {
+            seen.insert(t.clone(), true)
+            q_unique.push(t.clone())
+        }
+    }
+    if q_unique.len() == 0 { return [] }
+    // Accumulate IDF-weighted scores over touched candidates only
+    let scores: Map<u64, f64> = Map.new()
+    let hits: Map<u64, u64> = Map.new()
+    for term in q_unique {
+        if g.postings.get_view(term) is .Some(ids) {
+            let df = ids.len().to_f64()
+            let idf = std.f64.ln(1.0 + (n.to_f64() - df + 0.5) / (df + 0.5))
+            if idf < 0.01 { continue }
+            for id in ids {
+                scores.insert(id, (scores.get_cloned(id) ?? 0.0) + idf)
+                hits.insert(id, (hits.get_cloned(id) ?? 0) + 1)
+            }
+        }
+    }
+    if scores.len() == 0 { return [] }
+    // Score each candidate with BM25+ length norm + coverage + phrase boost
+    let ranked: Vec<u64> = []
+    let final_scores: Map<u64, f64> = Map.new()
+    let q_low = std.text.lower(std.text.trim(q))
+    for id_view in scores.keys_view() {
+        let id = id_view
+        let base = scores.get_cloned(id) ?? 0.0
+        let matched = hits.get_cloned(id) ?? 0
+        let row = g.rows[id]
+        let rlen = std.num.max(row.len(), 1).to_f64()
+        let len_penalty = 1.0 + 0.35 * (rlen / 32.0)
+        let cov = matched.to_f64() / q_unique.len().to_f64()
+        let s = (base / len_penalty) * (0.65 + 0.55 * cov)
+        if q_low.len() >= 4 && std.text.contains(std.text.lower(row), q_low) {
+            s += 2.5
+        }
+        final_scores.insert(id, s)
+        ranked.push(id)
+    }
+    ranked.sort_by_key { id => -((final_scores.get_cloned(id) ?? 0.0) * 1000000.0).to_i64() }
+    let out: Vec<str> = []
+    for i in 0..std.num.min(ranked.len(), k) {
+        out.push(g.rows[ranked[i]].clone())
+    }
+    out
+}
+
+pub fn bm25_plus_fast(g: Graph, doc_lens: Vec<f64>, avg_len: f64, q: str, mut scores: Vec<f64>, mut hits: Vec<u64>, mut touched: Vec<u64>) -> str {
+    let n = g.rows.len()
+    if n == 0 { return "" }
+    let q_terms = tokens(q)
+    let seen: Map<str, bool> = Map.new()
+    let unique_count: u64 = 0
+    for term in q_terms {
+        if term == "" || seen.contains(term) { continue }
+        seen.insert(term.clone(), true)
+        unique_count += 1
+        if g.postings.get_view(term) is .Some(ids) {
+            let df = ids.len().to_f64()
+            let idf = std.f64.ln(1.0 + (n.to_f64() - df + 0.5) / (df + 0.5))
+            if idf <= 0.0 { continue }
+            for id in ids {
+                if scores[id] == 0.0 { touched.push(id) }
+                scores[id] += idf
+                hits[id] += 1
+            }
+        }
+    }
+    if touched.len() == 0 { return "" }
+    let best: f64 = -1.0
+    let winner: u64 = 0
+    let q_cnt = std.num.max(unique_count, 1).to_f64()
+    for id in touched {
+        let dl = doc_lens[id]
+        let norm = 1.2 * (0.25 + 0.75 * (dl / avg_len)) + 1.0
+        let cov = hits[id].to_f64() / q_cnt
+        let s = (scores[id] / norm) + 0.35 * cov * scores[id]
+        scores[id] = 0.0
+        hits[id] = 0
+        if s > best || (s == best && id > winner) {
+            best = s
+            winner = id
+        }
+    }
+    touched.clear()
+    g.rows[winner].clone()
+}
+
+pub fn ask_smart(g: Graph, q: str) -> str {
+    let top = bm25_plus_topk(g, q, 1)
+    if top.len() > 0 { top[0].clone() } else { ask(g, q) }
+}
+
+// Reciprocal Rank Fusion over BM25+ lexical results and 256-bit POPCNT binary vectors.
+pub fn hybrid_rrf(g: Graph, q: str, k: u64) -> Vec<str> {
+    if g.rows.len() == 0 || k == 0 { return [] }
+    let lex = bm25_plus_topk(g, q, std.num.max(k * 3, 15))
+    let q_idx = quantize256(g)
+    let vec_hits = compact_search256(g, q_idx, q, std.num.max(k * 3, 15))
+    let rrf: Map<str, f64> = Map.new()
+    for i in 0..lex.len() {
+        let r = lex[i]
+        rrf.insert(r.clone(), (rrf.get_cloned(r) ?? 0.0) + 1.0 / (60.0 + (i + 1).to_f64()))
+    }
+    for i in 0..vec_hits.len() {
+        let r = vec_hits[i]
+        rrf.insert(r.clone(), (rrf.get_cloned(r) ?? 0.0) + 0.8 / (60.0 + (i + 1).to_f64()))
+    }
+    let keys: Vec<str> = []
+    for key_view in rrf.keys_view() { keys.push(key_view.clone()) }
+    keys.sort_by_key { s => -((rrf.get_cloned(s) ?? 0.0) * 1000000.0).to_i64() }
+    let out: Vec<str> = []
+    for i in 0..std.num.min(keys.len(), k) { out.push(keys[i].clone()) }
+    out
+}
+
 pub fn compare_sparse(g: Graph) -> str needs { std.sys.Clock } {
     let lengths = norms(g)
-    let scores: Vec<f64> = Vec.filled(g.rows.len(),0.0)
+    let doc_lens: Vec<f64> = []
+    let total_len: f64 = 0.0
+    for row in g.rows {
+        let l = std.num.max(tokens(row).len(), 1).to_f64()
+        doc_lens.push(l)
+        total_len += l
+    }
+    let avg_len = total_len / std.num.max(g.rows.len(), 1).to_f64()
+    let scores: Vec<f64> = Vec.filled(g.rows.len(), 0.0)
+    let hit_counts: Vec<u64> = Vec.filled(g.rows.len(), 0)
     let touched: Vec<u64> = []
     let gloss: Vec<u64> = []
     for i in 0..g.rows.len() {
-        if std.text.contains(g.rows[i],"\tkDefinition\t") {
-            let fields = std.text.split(g.rows[i],"\t")
+        if std.text.contains(g.rows[i], "\tkDefinition\t") {
+            let fields = std.text.split(g.rows[i], "\t")
             let t = tokens(fields[2])
-            if t.len() >= 5 && !std.text.contains(fields[2],"U+") { gloss.push(i) }
+            if t.len() >= 5 && !std.text.contains(fields[2], "U+") { gloss.push(i) }
         }
     }
     if gloss.len() < 212 { return "FAIL" }
     let out = "operation,samples,p50_ns,p95_ns,p99_ns\n"
     for mode in 0..2 {
         let fast: Vec<u64> = []
+        let smart: Vec<u64> = []
         let baseline: Vec<u64> = []
-        let hits: Vec<u64> = [0,0]
+        let hits: Vec<u64> = [0, 0, 0]
         for j in 0..212 {
-            let i = if mode == 0 { (j*7919+12345)%1000000 } else { gloss[j*gloss.len()/212] }
-            let fields = std.text.split(g.rows[i],"\t")
+            let i = if mode == 0 { (j * 7919 + 12345) % 1000000 } else { gloss[j * gloss.len() / 212] }
+            let fields = std.text.split(g.rows[i], "\t")
             let q = if mode == 0 { "${fields[0]} ${fields[1]}" } else {
                 let t = tokens(fields[2])
                 "${t[0]} ${t[2]} ${t[4]}"
             }
-            for k in 0..2 {
-                let idx = (j+k)%2
+            for k in 0..3 {
+                let idx = (j + k) % 3
                 let t = std.sys.Clock.now()
-                let result = if idx == 0 { ask(g,q) } else { retrieve(g,lengths,q,mut scores,mut touched) }
-                let elapsed = std.sys.Clock.now()-t
+                let result = if idx == 0 {
+                    ask(g, q)
+                } else if idx == 1 {
+                    bm25_plus_fast(g, doc_lens, avg_len, q, mut scores, mut hit_counts, mut touched)
+                } else {
+                    retrieve(g, lengths, q, mut scores, mut touched)
+                }
+                let elapsed = std.sys.Clock.now() - t
                 if j >= 12 {
                     if result == g.rows[i] { hits[idx] += 1 }
-                    if idx == 0 { fast.push(elapsed) } else { baseline.push(elapsed) }
+                    if idx == 0 { fast.push(elapsed) } else if idx == 1 { smart.push(elapsed) } else { baseline.push(elapsed) }
                 }
             }
         }
         let label = if mode == 0 { "key" } else { "gloss" }
-        out.push(report("memless_$label",mut fast))
-        out.push(report("tfidf_$label",mut baseline))
-        out.push("# top1=${hits[0]},${hits[1]}\n")
+        out.push(report("memless_$label", mut fast))
+        out.push(report("memless_bm25plus_$label", mut smart))
+        out.push(report("tfidf_$label", mut baseline))
+        out.push("# top1=${hits[0]},${hits[1]},${hits[2]}\n")
     }
     out
+}
+
+test "bm25_plus and hybrid_rrf improve recall" {
+    let g = empty()
+    remember(mut g, "OrderService switched from Redis to Dragonfly because of memory overhead.")
+    remember(mut g, "AuthService uses Postgres for user sessions.")
+    remember(mut g, "Breakfast menu features banana pancakes with syrup.")
+    assert std.text.contains(ask_smart(g, "Dragonfly memory overhead"), "OrderService")
+    let hr = hybrid_rrf(g, "Dragonfly caching memory", 2)
+    assert hr.len() == 2
+    assert std.text.contains(hr[0], "Dragonfly")
 }

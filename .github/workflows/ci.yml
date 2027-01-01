@@ -7,22 +7,30 @@ on:
     branches: [main]
 
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12", "3.13"]
-    runs-on: ${{ matrix.os }}
+  blood:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install clang & lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld curl
+      - name: Install Blood 0.0.29
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> $GITHUB_PATH
+      - name: Check, Test, and Build Blood Engine
+        working-directory: blood
+        run: |
+          blood check
+          blood test
+          blood build --release -o memless
+          sh smoke.sh ./memless
+          sh csr-test.sh ./memless
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - uses: dtolnay/rust-toolchain@stable
+          python-version: "3.12"
       - uses: astral-sh/setup-uv@v4
-      - name: Build Rust Core & Run Tests
+      - name: Run Python SDK Tests against Blood Engine
         run: |
           uv sync --extra dev
-          uv run maturin develop --release
           uv run pytest -v

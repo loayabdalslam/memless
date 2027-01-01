@@ -1,171 +1,77 @@
-# Memless
+# Memless v0.5 — Blood Edition
 
-[Blood implementation](blood/README.md) · [One-million-record benchmarks](blood/results/README.md) · [Original Python and Rust release](#original-release)
+**Native Blood 0.0.29 Agentic Graph Database** with GraphDSL, Memory Palace v2, BM25+, 256-bit `POPCNT` vectors, Hybrid RRF, Compressed Temporal CSR (`MCSR v1`), 16-Shard Partitioning, Replicated TCP Cluster, Python SDK, FastAPI REST, HTTP adapter, and MCP stdio server.
 
-The Blood implementation adds local TCP replication, on-disk compressed temporal graphs, scoped notes and quantized search. Build it independently from `blood/`. It uses a separate database format. See [compatibility](blood/README.md#compatibility) before switching.
-
-In three runs on one million real Unihan records, median key lookup was 10.876 µs with 200/200 correct rows. For definition fragments, Memless found 122/200 and TF-IDF found 125/200. These tests measure retrieval only.
-
-## Original release
-
-
-
-
-</p>
-
-<h1 align="center">Memless</h1>
-<p align="center">
-  <strong>Hyper-Compressed, Rust-Powered Agentic Graph Database with Natural Language Querying</strong>
-</p><img width="2880" height="2040" alt="screenshot-hero" src="https://github.com/user-attachments/assets/eacef855-7ef0-4dd6-a8a3-d0745cc1f248" />
-
-
-<p align="center">
-  <a href="https://pypi.org/project/memless/"><img src="https://img.shields.io/badge/PyPI-pip_install_memless-3776AB?style=for-the-badge&logo=pypi&logoColor=white" alt="PyPI" /></a>
-  <img src="https://img.shields.io/badge/Core-Rust_1.98_abi3-DEA584?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Core" />
-  <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/API-FastAPI_+_MCP-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI & MCP" />
-  <img src="https://img.shields.io/badge/Benchmarks-Hugging_Face_Verified-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face Verified" />
-  <img src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge" alt="MIT License" />
-</p>
+**The legacy Rust core has been removed.** Everything now runs natively on Blood 0.0.29 (`blood/`).
 
 <p align="center">
   <a href="https://memless.racore.xyz/"><strong>Live Website (memless.racore.xyz)</strong></a> ·
-  <a href="https://memless.racore.xyz/docs"><strong>/docs (Architecture &amp; Pros/Cons)</strong></a> ·
-  <a href="#one-command-quickstart"><strong>1-Command Quickstart</strong></a> ·
-  <a href="#benchmarks"><strong>Benchmarks</strong></a> ·
-  <a href="#mini-projects"><strong>Mini-Projects (Memory &amp; RAG)</strong></a>
+  <a href="blood/README.md"><strong>Blood Engine Docs</strong></a> ·
+  <a href="blood/results/README.md"><strong>Raw Benchmark Results</strong></a>
 </p>
 
-<p align="center">
-  <a href="https://memless.racore.xyz/">
-<img width="2880" height="2040" alt="screenshot-hero" src="https://github.com/user-attachments/assets/507f2622-2ae0-4c9b-8c6e-97fc75cd8cca" />
+## What's New in v0.5 (Blood 0.0.29)
 
-  </a>
-</p>
+- **Full GraphDSL & NL Query Engine** (`blood/dsl.blood`): `traverse`, `aggregate`, `shortest_path`, `trace_provenance`, deterministic AR/EN NL-to-GraphDSL compiler, query router (`hybrid` / `dsl` / `multihop`), and iterative multi-hop planner.
+- **Improved Retrieval Accuracy** (`blood/text.blood`, `blood/retrieval.blood`, `blood/palace.blood`): Arabic/English normalization, light stemming, consonant root skeletons, **BM25+** with exact coverage + phrase bonus, **inverted title index** for Memory Palace v2 spreading activation, **256-bit POPCNT** binary vectors, and **Hybrid RRF**.
+- **Distributed Sharding & Replication** (`blood/sharding.blood`, `blood/cluster.blood`): In-process 16-shard FNV-1a partitioned graph (`3.36M ops/s`) + RF=2/3 consistent-hash TCP cluster.
+- **Persistent Worker & Python SDK** (`blood/worker.blood`, `memless/storage/blood_store.py`): Zero-Rust Python SDK speaking NDJSON over stdio to the compiled native Blood binary. All `19/19` Blood unit tests and `16/16` pytest tests pass.
 
----
+## Live Measured Benchmarks (Blood 0.0.29)
 
-## Why Memless?
+### 1. 1,000,000 Real Records (`Unicode Unihan 15.1.0`) vs Real Neural-Embedding RAG (`all-MiniLM-L6-v2` 384d CUDA + FAISS)
 
-**Memless** is an embedded-first, distributed-ready **Graph Database built specifically for AI Agents** — combining a **hyper-compressed Rust core (`8.08 bytes/edge`)** with a **Natural Language Query Engine (Arabic & English)**.
+Corpus SHA-256: `170308ea6866f9762c31e193090e8d9c7ba5bb14139dc0ac48cd09636aa6f544` (200 timed queries after 12 warmups). Neural encoder ran on **NVIDIA GeForce RTX 3050 6GB CUDA** (`98.38 s`, `1,464.84 MB` float32 matrix). Blood indexed 1M rows in **`0.966 s`** on CPU.
 
-- **1-Command Launch (`pip install memless` / `uvx memless demo`)**: Pre-compiled Rust binary wheels via `maturin` (`abi3-py311`) — zero Rust compiler, zero Docker, zero JVM required for end users.
-- **`RustMemoryPalace` (`0.017 ms` Retrieval)**: Combines morphological root-skeleton BM25+, bigram entity phrases, rare-entity bridge graphs, and session-diverse spreading activation.
-- **Bi-Temporal Time-Travel (`as_of`)**: Tracks World Time (`valid_from`, `valid_to`) and Transaction Time (`recorded_at`, `invalidated_at`, `superseded_by`) — facts evolve without erasing history.
-- **Git-Like Memory Branching**: `fork_branch()`, `merge_branch()`, `discard_branch()` let agents simulate plans safely without polluting `main`.
-- **Execution & Provenance Graph**: First-class `Agent -> Run -> Step -> ToolCall -> Decision` lineage with `INFLUENCED_BY` links.
-- **Planet-Scale Hyper-Compression**: **`8.08 bytes/edge`** on real Freebase KG data (`FB15k-237`) + **1-Bit `POPCNT` vectors** (**25.6×–32× smaller**) + **Zero-State Trillion-Agent TCP Cluster (`RF=2`)**.
+| Workload | System | p50 (µs) | p95 (µs) | Top-1 Exact | Hit@5 |
+|---|---|---:|---:|---:|---:|
+| **Key lookup** | **Blood `memless_key`** | **`2.5`** | **`6.5`** | **`200/200` (100%)** | — |
+| Key lookup | Blood `memless` (vs BM25/Cos64) | `6.3` | `11.7` | `200/200` (100%) | — |
+| Key lookup | `binary_bm25` | `1,000.6` | `3,414.2` | `194/200` (97.0%) | — |
+| Key lookup | `tfidf_key` | `555.9` | `1,465.2` | `42/200` (21.0%) | — |
+| Key lookup | RAG: `FAISS FlatIP` (384d MiniLM) | `67,904.5` | `77,411.9` | `77/200` (38.5%) | `118/200` |
+| Key lookup | RAG: `FAISS IVF-1024` (p=16) | `2,491.1` | `6,286.9` | `77/200` (38.5%) | `116/200` |
+| Key lookup | RAG: `FAISS 1-Bit Binary` (384b) | `5,747.8` | `7,922.8` | `37/200` (18.5%) | `65/200` |
+| **Gloss 3-word** | **Blood `memless_bm25plus_gloss`** | **`40.9`** | **`106.8`** | **`135/200` (67.5%)** | — |
+| Gloss 3-word | `tfidf_gloss` | `18.7` | `53.2` | `125/200` (62.5%) | — |
+| Gloss 3-word | Blood `memless_gloss` (overlap) | `0.9` | `2.4` | `122/200` (61.0%) | — |
+| Gloss 3-word | RAG: `FAISS FlatIP` (384d MiniLM) | `71,806.5` | `88,844.2` | `64/200` (32.0%) | `100/200` |
+| Gloss 3-word | RAG: `FAISS 1-Bit Binary` (384b) | `5,877.5` | `8,556.9` | `58/200` (29.0%) | `88/200` |
+| Gloss 3-word | RAG: `FAISS IVF-1024` (p=16) | `1,527.3` | `3,159.1` | `32/200` (16.0%) | `45/200` |
 
----
+### 2. Multi-Hop RAG, Agent Memory & Graph Compression (Native Blood 0.0.29)
 
-<h2 id="one-command-quickstart">1-Command Quickstart (PyPI + CLI)</h2>
+| Dataset | Metric | Blood 0.0.29 Result | Notes |
+|---|---|---|---|
+| **KGraph/FB15k-237** (310,116 triples) | MCSR v1 disk size | **`1.13 MB` (`3.83 B/edge`)** | `89.9 ms` build (`3.45M e/s`), disk==RAM verified |
+| **Unihan 1M** (1,000,000 edges) | MCSR v1 disk size | **`3.86 MB` (`3.86 B/edge`)** | `129.7 ms` build, disk==RAM verified |
+| **16-Shard Blood Engine** | Sharded write throughput | **`3,364,941 ops/s`** | `50,000` tenant-isolated links in `14.86 ms` |
+| **HotpotQA** (200Q worker IPC) | Recall@2 / Recall@5 | **`72.0%` / `90.5%`** | Bridge Hit@2: **`49.0%`**, Hit@5: **`82.0%`** (`0.5217 ms` p50) |
+| **LongMemEval** (150Q / 4,564 turns) | Evidence Hit@5 / Hit@10 | **`91.33%` / `95.33%`** | Worker IPC p50 `1.0435 ms` |
 
-```bash
-# End-user install (pre-compiled Rust binary wheel — no Rust toolchain needed!)
-pip install memless
+Raw benchmark files:
+- [`blood/results/neural_rag_1m.json`](blood/results/neural_rag_1m.json)
+- [`blood/results/blood_hf_suite.json`](blood/results/blood_hf_suite.json)
+- [`blood/results/win_sparse1.csv`](blood/results/win_sparse1.csv)
+- [`blood/results/win_real1.csv`](blood/results/win_real1.csv)
+- [`blood/results/win_shard.json`](blood/results/win_shard.json)
+- [`blood/results/win_bench10k.csv`](blood/results/win_bench10k.csv)
 
-# Or run immediately with uvx:
-uvx memless demo      # Live bilingual (AR/EN) + time-travel + provenance demo
-uvx memless serve     # Start FastAPI REST server at http://127.0.0.1:8080
-uvx memless mcp       # Start native MCP stdio server for Claude / Cursor / Antigravity
+## Quickstart
+
+```sh
+cd blood
+blood check
+blood test
+blood build --release -o memless
 ```
 
-### Build From Source (Contributors)
-```bash
-uv sync --extra dev --extra bench
-uv run maturin develop --release
-uv run pytest -v
+```sh
+# Python SDK (talks directly to the native Blood worker binary)
+python -m pytest -v
+python -m memless.cli demo
 ```
 
----
+## Author & License
 
-<h2 id="benchmarks">Verified Hugging Face Benchmarks</h2>
-
-<p align="center">
-  <a href="https://memless.racore.xyz/#benchmarks">
-    <img width="2880" height="2040" alt="screenshot-benchmarks" src="https://github.com/user-attachments/assets/c190986e-0da8-4e32-9552-cd560676837f" />
-
-  </a>
-</p>
-
-> All Memless, DuckDB, NetworkX, and Pure Vector RAG numbers below are **measured live** on 3 official Hugging Face datasets (`xiaowu0162/longmemeval`, `hotpotqa/hotpot_qa`, `KGraph/FB15k-237`). Competitor literature numbers are marked *(Published)*.
-
-### 1. Agent Memory — `xiaowu0162/longmemeval` (479 Conversations / 10,960 Turns)
-
-| Rank | System | Accuracy / Metric | Retrieval Latency (p50) | Write-Time LLM Cost |
-| :---: | :--- | :---: | :---: | :---: |
-| 🥇 | <img src="assets/memless-logo.svg" width="18" valign="middle" /> **Memless** + <img src="https://cdn.simpleicons.org/googlegemini/8E75B2" width="16" valign="middle" /> **Gemini 4 Hydrogen** | **`92.1%` E2E** (`479/479`, `2,886` toks) · `98.6%` updates · `93.2%` temporal | **`0.0201 ms`** | **`$0`** |
-| 🥈 | **Mem0** *(Published)* | `~94.4%` LongMemEval / `~92.5%` LoCoMo | `1,000–1,400 ms` | High (LLM per turn) |
-| 🥉 | **Zep / Graphiti** *(Published)* | `~90.2%` LongMemEval / `~94.7%` LoCoMo | `87–155 ms` | High (LLM per turn) |
-| — | **Pure Vector RAG** | `93.3%` Hit@10 · `82.7%` Hit@5 · `69.4%` R@5 | `0.1018 ms` | `$0` |
-
-### 2. Multi-Hop GraphRAG — `hotpotqa/hotpot_qa` (1,000 Validation Questions)
-
-| Rank | System | Recall / E2E Accuracy | Full Bridge Hit@5 | Retrieval Latency (p50) | Indexing Cost |
-| :---: | :--- | :---: | :---: | :---: | :---: |
-| 🥇 | <img src="assets/memless-logo.svg" width="18" valign="middle" /> **Memless RustMemoryPalace** | **`91.3%` Recall@5** *(Offline Rust)* | **`83.8%`** *(2.12× Vector!)* | **`0.0169 ms`** | **`$0`** |
-| 🥈 | **Microsoft GraphRAG** *(Published)* | `82–84%` Recall@10 *(F1 ~80%)* | High | Seconds | Very High |
-| 🥉 | **HippoRAG 2** *(Published)* | `80–85%` Recall@10 | High | Tens of ms | Medium |
-| — | **Pure Vector RAG** | `64.0%` Recall@5 (`41.2%` R@2) | `39.5%` | `0.049 ms` | `$0` |
-
-### 3. Graph Database & Compression — `KGraph/FB15k-237` (310,116 Real Triples)
-
-| Rank | Engine | Ingestion Speed | Disk Size (`B/edge`) | 2-Hop BFS (p50) | Time-Travel `as_of` |
-| :---: | :--- | :---: | :---: | :---: | :---: |
-| 🥇 | <img src="assets/memless-logo.svg" width="18" valign="middle" /> **Memless Compressed CSR (Rust)** | **`7.43M edges/s`** (`41.7 ms`) | **`2.39 MB` (`8.08 B`)** | **`0.007 ms`** | **`0.029 ms`** *(Disk Seek)* |
-| 🥈 | <img src="assets/memless-logo.svg" width="18" valign="middle" /> **Memless 16-Shard (Rust)** | **`6.79M edges/s`** (`45.7 ms`) | `11.94 MB` (`40.38 B`) | **`0.006 ms`** | **`0.0005 ms`** *(RAM CSR)* |
-| 🥉 | <img src="https://cdn.simpleicons.org/duckdb/FFF000" width="16" valign="middle" /> **DuckDB (On-Disk SQL)** | `2.68M edges/s` (`115.5 ms`) | `8.01 MB` (`27.09 B`) | `7.213 ms` | `1.222 ms` |
-| — | <img src="https://cdn.simpleicons.org/python/3776AB" width="16" valign="middle" /> **NetworkX (RAM-Only)** | `470K edges/s` (`659.5 ms`) | `0 MB` *(Volatile)* | `0.195 ms` | `0.0124 ms` |
-
----
-
-<h2 id="mini-projects">Tiered Mini-Projects (Memory &amp; RAG)</h2>
-
-<p align="center">
-  <a href="https://memless.racore.xyz/#examples">
-    <img src="assets/screenshot-examples.png" alt="Memless Mini-Projects Code Examples" width="100%" />
-  </a>
-</p>
-
-| Level | Project | Focus | Run Command |
-| :--- | :--- | :--- | :--- |
-| **Level 1** | [01_memory_bilingual_timetravel.py](examples/01_memory_bilingual_timetravel.py) | Arabic &amp; English Memory + Contradictions + `as_of` Time-Travel | `uv run python examples/01_memory_bilingual_timetravel.py` |
-| **Level 2** | [02_multihop_graphrag.py](examples/02_multihop_graphrag.py) | `RustMemoryPalace` Multi-Hop GraphRAG in `0.017 ms` | `uv run python examples/02_multihop_graphrag.py` |
-| **Level 3** | [03_multiagent_branching_provenance.py](examples/03_multiagent_branching_provenance.py) | Multi-Agent ACL Scopes + `fork_branch()` + `Run→Step→Tool→Decision` | `uv run python examples/03_multiagent_branching_provenance.py` |
-
----
-
-## Architecture
-
-```mermaid
-flowchart TD
-    Agent["AI Agent / App / MCP Client"] --> SDK["1-Command CLI | Python SDK | FastAPI REST | MCP stdio"]
-    SDK --> Ingest["Ingestion & Bi-Temporal Conflict Resolution"]
-    SDK --> Router["Natural Language Query Router (AR & EN)"]
-    Router --> Palace["RustMemoryPalace (Root-Skeleton BM25+ & Spreading Activation)"]
-    Router --> DSL["NL-to-GraphDSL Compiler"]
-    Router --> MultiHop["Agentic Multi-Hop Planner"]
-    Ingest --> Core["Compiled Rust Core (PyO3 abi3 — Pre-Built PyPI Wheels)"]
-    Palace --> Core
-    DSL --> Core
-    MultiHop --> Core
-    Core --> CSR["Compressed CSR (8.08 B/edge) + O(1) Disk Seek"]
-    Core --> Vec["1-Bit POPCNT + int8 Quantized Vectors"]
-    Core --> Cluster["Consistent Hash Ring + RF=2/3 TCP Cluster"]
-```
-
----
-
----
-
-## Author & Labs
-
-Built by **Loaii abdalslam** at **Racore.xyz Labs**.
-
-- Email: `hi@racore.xyz` · `loaiabdalslam@gmail.com`
-- Website: [memless.racore.xyz](https://memless.racore.xyz/)
-- Repository: [github.com/loayabdalslam/memless](https://github.com/loayabdalslam/memless)
-
-## License
-
-MIT License — see [LICENSE](LICENSE).
+Built by **Loaii abdalslam** at **Racore.xyz Labs** · [memless.racore.xyz](https://memless.racore.xyz/) · MIT License.

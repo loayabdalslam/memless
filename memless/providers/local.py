@@ -48,16 +48,8 @@ class LocalHashEmbeddingProvider:
 
     def __init__(self, dimension: int = 256) -> None:
         self.dimension = dimension
-        try:
-            from memless._core import embed_local_rs
-
-            self._rs_embed = embed_local_rs
-        except ImportError:
-            self._rs_embed = None
 
     def embed(self, text: str) -> list[float]:
-        if self._rs_embed is not None:
-            return self._rs_embed(text, self.dimension)
         vec = [0.0] * self.dimension
         tokens = tokenize(text)
         if not tokens:

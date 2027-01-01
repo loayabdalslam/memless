@@ -1,0 +1,198 @@
+namespace memless
+
+// Multilingual (English + Arabic) normalization, light stemming,
+// root-skeleton extraction, and 256-dim signed n-gram hash embeddings.
+
+pub fn is_arabic(s: str) -> bool {
+    for c in s.chars() {
+        let u: u32 = c
+        if u >= 0x0600 && u <= 0x06FF { return true }
+    }
+    false
+}
+
+pub fn normalize_ar(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        let u: u32 = c
+        // Strip Arabic diacritics (tashkeel) and tatweel
+        if (u >= 0x064B && u <= 0x0652) || u == 0x0640 { continue }
+        // Alef variants -> bare alef
+        if u == 0x0623 || u == 0x0625 || u == 0x0622 {
+            out.push("ا")
+        } else if u == 0x0649 {
+            // Alef maqsura -> ya
+            out.push("ي")
+        } else if u == 0x0629 {
+            // Ta marbuta -> ha
+            out.push("ه")
+        } else {
+            out.push_char(c)
+        }
+    }
+    out
+}
+
+pub fn stem_token(tok: str) -> str {
+    let t = normalize_ar(std.text.lower(tok))
+    if t.len() <= 3 { return t }
+    if is_arabic(t) {
+        // Common Arabic prefixes (check longest first)
+        for pfx in ["وال", "بال", "كال", "فال", "لل", "ال"] {
+            if std.text.starts_with(t, pfx) && t.len() > pfx.len() + 3 {
+                t = t[pfx.len()..t.len()].clone()
+                break
+            }
+        }
+        // Common Arabic suffixes
+        for sfx in ["ون", "ين", "ات", "هم", "ها", "ية", "يه"] {
+            if std.text.ends_with(t, sfx) && t.len() > sfx.len() + 3 {
+                t = t[0..t.len() - sfx.len()].clone()
+                break
+            }
+        }
+        return t
+    }
+    // Light English suffix stripping
+    for sfx in ["ization", "ation", "ment", "ness", "ing", "ies", "ied", "ers", "ed", "es", "ly"] {
+        if std.text.ends_with(t, sfx) && t.len() > sfx.len() + 2 {
+            let cut = t[0..t.len() - sfx.len()].clone()
+            if sfx == "ies" || sfx == "ied" { cut.push("y") }
+            return cut
+        }
+    }
+    if std.text.ends_with(t, "s") && !std.text.ends_with(t, "ss") && t.len() > 3 {
+        return t[0..t.len() - 1].clone()
+    }
+    t
+}
+
+pub fn root_skeleton(tok: str) -> str {
+    let t = stem_token(tok)
+    if t.len() <= 3 { return t }
+    if is_arabic(t) {
+        let out = ""
+        for c in t.chars() {
+            let u: u32 = c
+            // Strip long vowels alef/waw/ya for consonant skeleton
+            if u != 0x0627 && u != 0x0648 && u != 0x064A {
+                out.push_char(c)
+            }
+        }
+        if out.len() >= 2 { return out }
+        return t
+    }
+    let out = ""
+    let first = true
+    for c in t.chars() {
+        let is_vowel = c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u'
+        if first || !is_vowel {
+            out.push_char(c)
+        }
+        first = false
+    }
+    if out.len() >= 2 { out } else { t }
+}
+
+pub fn tokens_norm(s: str) -> Vec<str> {
+    let clean = normalize_ar(std.text.lower(s))
+    for mark in [".", ",", "?", "؟", "،", "!", ":", ";", "\t", "(", ")", "[", "]", "\"", "'", "/", "\\", "|", "-", "_"] {
+        clean = std.text.replace(clean, mark, " ")
+    }
+    std.text.split_whitespace(clean)
+}
+
+pub fn is_stopword(t: str) -> bool {
+    match t {
+        "the" | "a" | "an" | "is" | "are" | "was" | "were" | "be" | "been" |
+        "of" | "in" | "on" | "at" | "to" | "for" | "with" | "by" | "from" |
+        "and" | "or" | "that" | "this" | "it" | "as" | "في" | "من" | "علي" |
+        "الي" | "عن" | "مع" | "هذا" | "هذه" | "هو" | "هي" | "ان" => true,
+        _ => false,
+    }
+}
+
+@overflow(wrap)
+priv fn hash_add(mut v: Vec<f32>, feat: str, w: f32) {
+    let h = std.hash.fnv1a(std.bytes.of_str(feat).view_of())
+    h = (h ^ (h >> 30)) * 13787848793156543929
+    h = (h ^ (h >> 27)) * 10723151780598845931
+    h = h ^ (h >> 31)
+    let idx = h % 256
+    let sign: f32 = if ((h >> 63) & 1) == 0 { 1.0 } else { -1.0 }
+    v[idx] += sign * w
+}
+
+// 256-dim signed n-gram hash embedding (words + stems + char-3grams + bigrams), L2-normalized.
+pub fn embed256(text: str) -> Vec<f32> {
+    let v: Vec<f32> = Vec.filled(256, 0.0)
+    let toks = tokens_norm(text)
+    if toks.len() == 0 { return v }
+    for tok in toks {
+        if tok == "" { continue }
+        hash_add(mut v, "w:$tok", 2.0)
+        let st = stem_token(tok)
+        if st != tok { hash_add(mut v, "s:$st", 1.1) }
+        if !is_arabic(tok) && tok.len() >= 3 && tok.len() <= 24 {
+            let padded = "<$tok>"
+            for i in 0..padded.len() - 2 {
+                if padded.is_char_boundary(i) && padded.is_char_boundary(i + 3) {
+                    hash_add(mut v, "c3:${padded[i..i+3]}", 0.6)
+                }
+            }
+        }
+    }
+    if toks.len() >= 2 {
+        for i in 0..toks.len() - 1 {
+            hash_add(mut v, "b:${toks[i]}_${toks[i+1]}", 1.2)
+        }
+    }
+    let norm: f32 = 0.0
+    for x in v { norm += x * x }
+    if norm > 0.0 {
+        let scale = 1.0 / std.f32.sqrt(norm)
+        for i in 0..256 { v[i] *= scale }
+    }
+    v
+}
+
+// Pack 256-dim f32 vector into 4x u64 (32 bytes = 256 bits) for POPCNT Hamming search.
+pub fn pack256(v: Vec<f32>) -> Vec<u64> {
+    let words: Vec<u64> = [0, 0, 0, 0]
+    let n = std.num.min(v.len(), 256)
+    for i in 0..n {
+        if v[i] > 0.0 {
+            let w = i / 64
+            let b = i % 64
+            words[w] = words[w] | (1 << b)
+        }
+    }
+    words
+}
+
+pub fn sim256_popcnt(a: [u64], b: [u64]) -> f64 {
+    let dist: u64 = 0
+    for i in 0..4 {
+        dist += std.u64.popcount(a[i] ^ b[i])
+    }
+    1.0 - dist.to_f64() / 256.0
+}
+
+test "arabic normalization and stemming" {
+    assert normalize_ar("إبراهيم أحمد إلى الإسكندرية") == "ابراهيم احمد الي الاسكندريه"
+    assert stem_token("المكتبة") == "مكتبه"
+    assert stem_token("searching") == "search"
+    assert is_arabic("مرحبا")
+    assert !is_arabic("hello")
+}
+
+test "embed256 and pack256 similarity" {
+    let a = embed256("OrderService switched to Dragonfly cache")
+    let b = embed256("OrderService uses Dragonfly for caching")
+    let c = embed256("Banana pancakes with maple syrup")
+    let pa = pack256(a)
+    let pb = pack256(b)
+    let pc = pack256(c)
+    assert sim256_popcnt(pa.view_of(), pa.view_of()) > 0.99
+    assert sim256_popcnt(pa.view_of(), pb.view_of()) > sim256_popcnt(pa.view_of(), pc.view_of())
+}

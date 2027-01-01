@@ -9,7 +9,7 @@ from memless.models import (
     Subgraph,
 )
 from memless.providers.base import EmbeddingProvider, LLMProvider
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 from memless.storage.vector_index import cosine_similarity, reciprocal_rank_fusion
 
 
@@ -18,7 +18,7 @@ class HybridSemanticRetriever:
 
     def __init__(
         self,
-        store: RustGraphStore,
+        store: BloodGraphStore,
         embedder: EmbeddingProvider,
         llm: LLMProvider,
     ) -> None:

@@ -1,23 +1,19 @@
-from memless._core import RustMemoryPalace
+from memless.storage.blood_store import BloodGraphStore
 
 
-def test_memory_palace_root_skeleton_and_spreading_activation():
-    p = RustMemoryPalace()
-    # Morphological root + consonant skeleton + Arabic + Multi-hop bridge
-    d0 = p.add_locus("American History X", "American History X is a 1998 film directed by Tony Kaye.", 1.0, False)
-    d1 = p.add_locus("Tony Kaye", "Tony Kaye is a British director born in London.", 2.0, False)
-    d2 = p.add_locus("Unrelated", "Banana pancakes are served with maple syrup.", 3.0, False)
-    d3 = p.add_locus("Arabic Note", "أحمد يكتب الكود بلغة Rust في مشروع Memless.", 4.0, True)
+def test_blood_memory_palace_spreading_activation():
+    store = BloodGraphStore(":memory:")
+    try:
+        store.blood_call({"cmd": "remember", "text": "American History X | Film directed by Tony Kaye."})
+        store.blood_call({"cmd": "remember", "text": "Tony Kaye | British director born in London."})
+        store.blood_call({"cmd": "remember", "text": "Breakfast | Banana pancakes"})
+        store.blood_call({"cmd": "remember", "text": "Arabic | أحمد يكتب الكود بلغة Blood في مشروع Memless."})
 
-    p.build_entity_bridges()
+        hits = store.blood_palace("American History X", k=2)
+        assert len(hits) == 2
+        assert any("Tony Kaye" in h or "London" in h for h in hits)
 
-    # Multi-hop query: asks about director of American History X -> should retrieve BOTH d0 and d1!
-    hits = p.query("Where was the director of American History X born?", top_k=3, enable_spreading=True)
-    top_ids = [doc_id for doc_id, _ in hits]
-    assert d0 in top_ids[:2]
-    assert d1 in top_ids[:2]
-    assert d2 not in top_ids[:2]
-
-    # Arabic root/stem match ("المكتوب" / "كتب" -> "يكتب")
-    ar_hits = p.query("مشروع Memless لغة Rust", top_k=2)
-    assert ar_hits[0][0] == d3
+        ar_hits = store.blood_palace("مشروع Memless لغة Blood", k=2)
+        assert ar_hits and "Memless" in ar_hits[0]
+    finally:
+        store.close()

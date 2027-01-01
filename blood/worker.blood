@@ -1,0 +1,277 @@
+namespace memless
+
+// Persistent NDJSON stdio worker for Python SDK and embedding integrations.
+// Keeps the in-memory Graph, ShardedGraph, branches, and indices hot across requests.
+
+priv fn worker_dispatch(
+    mut g: Graph,
+    mut sg: ShardedGraph,
+    mut branches: Map<str, Vec<str>>,
+    mut branch_status: Map<str, str>,
+    mut branch_parent: Map<str, str>,
+    mut events: Vec<str>,
+    file: str,
+    line: str
+) -> str needs { std.sys.Fs } {
+    let obj = std.json.Value.parse(line) ?? { return "{\"ok\":false,\"error\":\"Invalid JSON\"}" }
+    let cmd = field(obj, "cmd")
+    if cmd == "ping" {
+        return "{\"ok\":true,\"engine\":\"blood\",\"version\":\"0.2.0\"}"
+    }
+    if cmd == "quit" {
+        return "{\"ok\":true,\"bye\":true}"
+    }
+    if cmd == "remember" {
+        let text = field(obj, "text")
+        if text == "" { return "{\"ok\":false,\"error\":\"Empty text\"}" }
+        let b = field(obj, "branch")
+        if b == "" || b == "main" {
+            ingest(mut g, text)
+            events.push("remember\t$text")
+        } else {
+            let bev = branches.remove(b) ?? []
+            bev.push("remember\t$text")
+            branches.insert(b.clone(), move bev)
+        }
+        sharded_remember(mut sg, text, text)
+        return "{\"ok\":true,\"memories\":${g.rows.len()}}"
+    }
+    if cmd == "note" {
+        let team = field(obj, "team")
+        let agent = field(obj, "agent")
+        let vis = field(obj, "visibility")
+        let eff = field(obj, "effective_time")
+        let text = field(obj, "text")
+        if team == "" { team = "default" }
+        if agent == "" { agent = "default" }
+        if vis == "" { vis = "team" }
+        if eff == "" { eff = "0" }
+        let ev = "note\t$team\t$agent\t$vis\t$eff\t$text"
+        events.push(ev.clone())
+        let log = std.text.join(events, "\n")
+        g = snapshot("$log\n", std.u64.MAX, std.u64.MAX, "", "")
+        return "{\"ok\":true,\"memories\":${g.rows.len()}}"
+    }
+    if cmd == "record" {
+        let run_id = field(obj, "run_id")
+        let kind = field(obj, "kind")
+        let name = field(obj, "name")
+        let target = field(obj, "target")
+        if run_id == "" || kind == "" || name == "" || target == "" {
+            return "{\"ok\":false,\"error\":\"Missing record field\"}"
+        }
+        link(mut g, run_id, name)
+        link(mut g, name, target)
+        remember(mut g, "$run_id $kind $name $target")
+        if kind == "tool" { g.tools += 1 }
+        events.push("record\t$run_id\t$kind\t$name\t$target")
+        return "{\"ok\":true,\"tools\":${g.tools}}"
+    }
+    if cmd == "link" {
+        let src = field(obj, "source")
+        let dst = field(obj, "target")
+        if src == "" || dst == "" { return "{\"ok\":false,\"error\":\"Missing source/target\"}" }
+        link(mut g, src, dst)
+        events.push("link\t$src\t$dst")
+        return "{\"ok\":true}"
+    }
+    if cmd == "unlink" {
+        let src = field(obj, "source")
+        let dst = field(obj, "target")
+        events.push("unlink\t$src\t$dst")
+        let log = std.text.join(events, "\n")
+        g = snapshot("$log\n", std.u64.MAX, std.u64.MAX, "", "")
+        return "{\"ok\":true}"
+    }
+    if cmd == "ask" {
+        let q = field(obj, "question")
+        let res = ask_smart(g, q)
+        return "{\"ok\":true,\"result\":${std.json.encode(res)}}"
+    }
+    if cmd == "ask_exact" {
+        let q = field(obj, "question")
+        let res = ask(g, q)
+        return "{\"ok\":true,\"result\":${std.json.encode(res)}}"
+    }
+    if cmd == "palace" {
+        let q = field(obj, "question")
+        let k: u64 = 5
+        if obj.get_view("k") is .Some(v) {
+            if v.as_u64() is .Some(n) { k = std.num.clamp(n, 1, 50) }
+        }
+        let res = palace(g, q, k)
+        return "{\"ok\":true,\"result\":${std.json.encode(res)}}"
+    }
+    if cmd == "hybrid" {
+        let q = field(obj, "question")
+        let k: u64 = 5
+        if obj.get_view("k") is .Some(v) {
+            if v.as_u64() is .Some(n) { k = std.num.clamp(n, 1, 50) }
+        }
+        let res = hybrid_rrf(g, q, k)
+        return "{\"ok\":true,\"result\":${std.json.encode(res)}}"
+    }
+    if cmd == "route" {
+        let q = field(obj, "question")
+        let res = route_and_answer(g, q)
+        return "{\"ok\":true,\"result\":$res}"
+    }
+    if cmd == "dsl" {
+        let plan_raw = if obj.get_view("plan") is .Some(pv) { pv.encode() } else { "{}" }
+        let plan = parse_plan_json(plan_raw)
+        let res = execute_dsl(g, plan)
+        return "{\"ok\":true,\"result\":$res}"
+    }
+    if cmd == "compile_dsl" {
+        let q = field(obj, "question")
+        let plan = compile_dsl(g, q)
+        return "{\"ok\":true,\"result\":${execute_dsl(g, plan)}}"
+    }
+    if cmd == "multihop" {
+        let q = field(obj, "question")
+        let steps: u64 = 3
+        if obj.get_view("max_steps") is .Some(v) {
+            if v.as_u64() is .Some(n) { steps = std.num.clamp(n, 1, 6) }
+        }
+        let res = multihop_query(g, q, steps)
+        return "{\"ok\":true,\"result\":$res}"
+    }
+    if cmd == "path" {
+        let res = path(g, field(obj, "source"), field(obj, "target"))
+        return "{\"ok\":true,\"result\":${std.json.encode(res)}}"
+    }
+    if cmd == "neighbors" {
+        let src = field(obj, "source")
+        let edges = g.links.get_cloned(src) ?? []
+        return "{\"ok\":true,\"result\":${std.json.encode(edges)}}"
+    }
+    if cmd == "trace" {
+        let res = trace(g, field(obj, "source"), 2)
+        return "{\"ok\":true,\"result\":$res}"
+    }
+    if cmd == "binary256" {
+        let q = field(obj, "question")
+        let k: u64 = 5
+        if obj.get_view("k") is .Some(v) {
+            if v.as_u64() is .Some(n) { k = std.num.clamp(n, 1, 50) }
+        }
+        let idx = quantize256(g)
+        let res = compact_search256(g, idx, q, k)
+        return "{\"ok\":true,\"result\":${std.json.encode(res)}}"
+    }
+    if cmd == "fork" {
+        let bid = field(obj, "branch_id")
+        let parent = field(obj, "from_branch")
+        if parent == "" { parent = "main" }
+        if bid == "" || bid == "main" { return "{\"ok\":false,\"error\":\"Invalid branch_id\"}" }
+        let base = if parent == "main" { events.clone() } else { branches.get_cloned(parent) ?? events.clone() }
+        branches.insert(bid.clone(), move base)
+        branch_status.insert(bid.clone(), "active")
+        branch_parent.insert(bid.clone(), move parent)
+        return "{\"ok\":true,\"branch_id\":${std.json.encode(bid)},\"status\":\"active\"}"
+    }
+    if cmd == "merge" {
+        let bid = field(obj, "branch_id")
+        let into = field(obj, "into")
+        if into == "" { into = "main" }
+        let bev = branches.get_cloned(bid) ?? { return "{\"ok\":false,\"error\":\"Branch not found\"}" }
+        let merged: u64 = 0
+        if into == "main" {
+            let existing: Map<str, bool> = Map.new()
+            for e in events { existing.insert(e.clone(), true) }
+            for e in bev {
+                if !existing.contains(e) {
+                    events.push(e.clone())
+                    merged += 1
+                }
+            }
+            let log = std.text.join(events, "\n")
+            g = snapshot("$log\n", std.u64.MAX, std.u64.MAX, "", "")
+        }
+        branch_status.insert(bid.clone(), "merged")
+        return "{\"ok\":true,\"events_merged\":$merged,\"status\":\"merged\"}"
+    }
+    if cmd == "discard" {
+        let bid = field(obj, "branch_id")
+        if bid == "" || bid == "main" { return "{\"ok\":false,\"error\":\"Cannot discard main\"}" }
+        branches.remove(bid)
+        branch_status.insert(bid.clone(), "discarded")
+        return "{\"ok\":true,\"status\":\"discarded\"}"
+    }
+    if cmd == "branches" {
+        let out: Vec<str> = ["main:active"]
+        for k in branch_status.keys_view() {
+            let id = k.clone()
+            let st = branch_status.get_cloned(id) ?? "unknown"
+            out.push("$id:$st")
+        }
+        return "{\"ok\":true,\"branches\":${std.json.encode(out)}}"
+    }
+    if cmd == "shard_put" {
+        let s = sharded_link(mut sg, field(obj, "tenant"), field(obj, "source"), field(obj, "target"))
+        return "{\"ok\":true,\"shard\":$s}"
+    }
+    if cmd == "shard_neighbors" {
+        let out = sharded_neighbors(sg, field(obj, "tenant"), field(obj, "source"))
+        return "{\"ok\":true,\"result\":${std.json.encode(out)}}"
+    }
+    if cmd == "shard_stats" {
+        return "{\"ok\":true,\"result\":${sharded_stats(sg)}}"
+    }
+    if cmd == "save" {
+        if file != ":memory:" && file != "" {
+            let payload = "MEMLESS1\n"
+            if events.len() > 0 {
+                payload.push(std.text.join(events, "\n"))
+                payload.push("\n")
+            }
+            std.sys.Fs.write_atomic(file, std.bytes.of_str(payload).view_of()) ?? {
+                return "{\"ok\":false,\"error\":\"Write failed\"}"
+            }
+        }
+        return "{\"ok\":true}"
+    }
+    if cmd == "stats" {
+        return "{\"ok\":true,\"memories\":${g.rows.len()},\"terms\":${g.postings.len()},\"sources\":${g.links.len()},\"tools\":${g.tools},\"shards\":${sg.num_shards}}"
+    }
+    "{\"ok\":false,\"error\":\"Unknown cmd: $cmd\"}"
+}
+
+pub fn worker(file: str) needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let g = empty()
+    let sg = sharded_empty(16)
+    let branches: Map<str, Vec<str>> = Map.new()
+    let branch_status: Map<str, str> = Map.new()
+    let branch_parent: Map<str, str> = Map.new()
+    let events: Vec<str> = []
+    if file != ":memory:" && file != "" && std.sys.Fs.exists(file)? {
+        let data = std.sys.Fs.read_text(file)?
+        if valid(data) {
+            let body = data[9..data.len()].clone()
+            for l in std.text.split(body, "\n") {
+                if l != "" { events.push(l.clone()) }
+            }
+            g = replay(body, std.u64.MAX)
+        }
+    }
+    let buf = std.bytes.Bytes.new()
+    let line = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {
+        for i in 0..buf.len() {
+            let ch = buf.byte(i)
+            if ch == 10 {
+                let req = line.to_str()?
+                line.clear()
+                if std.text.trim(req) != "" {
+                    let resp = worker_dispatch(mut g, mut sg, mut branches, mut branch_status, mut branch_parent, mut events, file, req)
+                    std.sys.Stdio.write_out("$resp\n")?
+                    if std.text.contains(resp, "\"bye\":true") { return }
+                }
+            } else {
+                if line.len() >= 1048576 { return }
+                line.push_byte(ch)
+            }
+        }
+        buf.clear()
+    }
+}

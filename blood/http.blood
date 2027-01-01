@@ -12,6 +12,13 @@ pub fn api_call(db: str, route: str, body: str) -> str needs { std.sys.Fs } {
     }
     let op = match route {
         "/ask" => "ask",
+        "/smart" => "smart",
+        "/route" => "route",
+        "/dsl" => "dsl",
+        "/compile" => "compile",
+        "/multihop" => "multihop",
+        "/palace" => "palace",
+        "/hybrid" => "hybrid",
         "/path" => "path",
         "/neighbors" => "neighbors",
         "/trace" => "trace",
@@ -22,14 +29,21 @@ pub fn api_call(db: str, route: str, body: str) -> str needs { std.sys.Fs } {
     }
     if op == "" { return "" }
     let a: Vec<str> = [db.clone(),op.clone()]
-    if op == "ask" {
+    if op == "ask" || op == "smart" || op == "route" || op == "compile" || op == "multihop" {
+        a.push(field(obj,"question"))
+    } else if op == "dsl" {
+        let plan_json = if obj.get_view("plan") is .Some(pv) { pv.encode() } else { body.clone() }
+        a.push(plan_json)
+    } else if op == "palace" || op == "hybrid" {
+        a.push("5")
         a.push(field(obj,"question"))
     } else if op != "stats" {
         a.push(field(obj,"source"))
         if op != "neighbors" && op != "trace" { a.push(field(obj,"target")) }
     }
     let value = execute(a) ?? { return "" }
-    if op == "ask" { return "{\"answer\":${std.json.encode(value)}}" }
+    if op == "ask" || op == "smart" { return "{\"answer\":${std.json.encode(value)}}" }
+    if op == "route" || op == "dsl" || op == "compile" || op == "multihop" { return value }
     "{\"result\":${std.json.encode(value)}}"
 }
 

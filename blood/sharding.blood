@@ -1,0 +1,116 @@
+namespace memless
+
+// Partitioned N-shard in-process graph engine (consistent hash ring)
+// plus enhanced distributed peer helpers supporting host:port addresses.
+
+pub struct ShardedGraph {
+    num_shards: u64
+    shards: Vec<Graph>
+}
+
+pub fn sharded_empty(num_shards: u64) -> ShardedGraph {
+    let n = std.num.max(num_shards, 1)
+    let shards: Vec<Graph> = []
+    for i in 0..n { shards.push(empty()) }
+    ShardedGraph { num_shards: n, shards: shards }
+}
+
+pub fn shard_for(key: str, num_shards: u64) -> u64 {
+    let h = std.hash.fnv1a(std.bytes.of_str(key).view_of())
+    h % std.num.max(num_shards, 1)
+}
+
+pub fn sharded_remember(mut sg: ShardedGraph, key: str, text: str) -> u64 {
+    let s = shard_for(key, sg.num_shards)
+    remember(mut sg.shards[s], text)
+    s
+}
+
+pub fn sharded_link(mut sg: ShardedGraph, tenant: str, src: str, dst: str) -> u64 {
+    let s = shard_for(tenant, sg.num_shards)
+    let id = "${tenant.len()}:$tenant/$src"
+    let target = "${tenant.len()}:$tenant/$dst"
+    link(mut sg.shards[s], id, target)
+    s
+}
+
+pub fn sharded_neighbors(sg: ShardedGraph, tenant: str, src: str) -> Vec<str> {
+    let s = shard_for(tenant, sg.num_shards)
+    let id = "${tenant.len()}:$tenant/$src"
+    let prefix = "${tenant.len()}:$tenant/"
+    let out: Vec<str> = []
+    if sg.shards[s].links.get_view(id) is .Some(edges) {
+        for v in edges {
+            out.push(std.text.strip_prefix(v, prefix) ?? v.clone())
+        }
+    }
+    out
+}
+
+pub fn sharded_ask(sg: ShardedGraph, q: str) -> str {
+    // Scatter-gather across all shards, picking best BM25+ candidate
+    let best = ""
+    let best_len: u64 = 0
+    for s in 0..sg.num_shards {
+        let g = sg.shards[s]
+        if g.rows.len() == 0 { continue }
+        let hit = ask_smart(g, q)
+        if hit != "" && best == "" {
+            best = hit.clone()
+        }
+        if hit != "" {
+            // Prefer exact-match count
+            let overlap: u64 = 0
+            let h_low = std.text.lower(hit)
+            for t in tokens_norm(q) {
+                if std.text.contains(h_low, t) { overlap += 1 }
+            }
+            if overlap > best_len {
+                best_len = overlap
+                best = hit.clone()
+            }
+        }
+    }
+    best.clone()
+}
+
+pub fn sharded_stats(sg: ShardedGraph) -> str {
+    let total_rows: u64 = 0
+    let total_terms: u64 = 0
+    let total_sources: u64 = 0
+    let counts: Vec<u64> = []
+    for s in 0..sg.num_shards {
+        let g = sg.shards[s]
+        total_rows += g.rows.len()
+        total_terms += g.postings.len()
+        total_sources += g.links.len()
+        counts.push(g.rows.len() + g.links.len())
+    }
+    "{\"num_shards\":${sg.num_shards},\"total_memories\":$total_rows,\"total_terms\":$total_terms,\"total_sources\":$total_sources,\"per_shard\":${std.json.encode(counts)}}"
+}
+
+pub fn sharded_bench(num_shards: u64, num_ops: u64) -> str needs { std.sys.Clock } {
+    let sg = sharded_empty(num_shards)
+    let t0 = std.sys.Clock.now()
+    for i in 0..num_ops {
+        let tenant = "agent_${i % 1000}"
+        sharded_link(mut sg, tenant, "n$i", "m$i")
+    }
+    let elapsed = std.sys.Clock.now() - t0
+    let ops_per_sec = if elapsed > 0 { (num_ops.to_f64() * 1000000000.0) / elapsed.to_f64() } else { 0.0 }
+    "{\"num_shards\":$num_shards,\"ops\":$num_ops,\"elapsed_ns\":$elapsed,\"ops_per_sec\":$ops_per_sec}"
+}
+
+test "16-shard partitioning and tenant isolation" {
+    let sg = sharded_empty(16)
+    sharded_link(mut sg, "agent_999_888", "10", "42")
+    sharded_link(mut sg, "agent_000_001", "10", "99")
+    assert sharded_neighbors(sg, "agent_999_888", "10") == ["42"]
+    assert sharded_neighbors(sg, "agent_000_001", "10") == ["99"]
+    for i in 0..64 {
+        sharded_remember(mut sg, "k$i", "doc$i payload value")
+    }
+    let st = sharded_stats(sg)
+    assert std.text.contains(st, "\"total_memories\":64")
+    assert std.text.contains(sharded_ask(sg, "doc42 payload"), "doc42")
+}

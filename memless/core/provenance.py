@@ -13,13 +13,13 @@ from memless.models import (
     new_id,
 )
 from memless.providers.base import EmbeddingProvider
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 class ProvenanceTracker:
     """First-class execution & provenance graph manager for Agentic Workflows."""
 
-    def __init__(self, store: RustGraphStore, embedder: EmbeddingProvider) -> None:
+    def __init__(self, store: BloodGraphStore, embedder: EmbeddingProvider) -> None:
         self.store = store
         self.embedder = embedder
 

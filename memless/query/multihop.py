@@ -11,7 +11,7 @@ from memless.models import (
 )
 from memless.providers.base import EmbeddingProvider, LLMProvider
 from memless.query.semantic import HybridSemanticRetriever
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 class MultiHopPlanner:
@@ -19,7 +19,7 @@ class MultiHopPlanner:
 
     def __init__(
         self,
-        store: RustGraphStore,
+        store: BloodGraphStore,
         embedder: EmbeddingProvider,
         llm: LLMProvider,
         provenance: ProvenanceTracker,

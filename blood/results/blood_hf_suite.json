@@ -1,0 +1,41 @@
+{
+  "fb15k237": {
+    "dataset": "KGraph/FB15k-237",
+    "entities": 14541,
+    "triples": 310116,
+    "blood_mcsr_bytes": 1186222,
+    "blood_mcsr_mb": 1.13,
+    "blood_mcsr_bytes_per_edge": 3.83,
+    "blood_mcsr_build_ms": 89.9,
+    "blood_mcsr_edges_per_sec": 3449731.2,
+    "disk_ram_verified": true,
+    "build_summary": "edges=310116 rows=14541 bytes=1186222",
+    "blood_16shard_bench": {
+      "num_shards": 16,
+      "ops": 50000,
+      "elapsed_ns": 14859100,
+      "ops_per_sec": 3364941.3490722855
+    }
+  },
+  "hotpotqa": {
+    "dataset": "hotpotqa/hotpot_qa (validation)",
+    "questions_evaluated_native_blood": 200,
+    "engine": "blood_0.0.29_palace_v2_worker_ipc",
+    "recall_at_2_pct": 72.0,
+    "recall_at_5_pct": 90.5,
+    "full_bridge_hit_at_2_pct": 49.0,
+    "full_bridge_hit_at_5_pct": 82.0,
+    "worker_ipc_p50_ms": 0.5217,
+    "worker_ipc_p95_ms": 1.0359
+  },
+  "longmemeval": {
+    "dataset": "xiaowu0162/longmemeval (longmemeval_oracle)",
+    "questions_evaluated_native_blood": 150,
+    "turns_ingested": 4564,
+    "engine": "blood_0.0.29_palace_v2_worker_ipc",
+    "evidence_hit_at_5_pct": 91.33,
+    "evidence_hit_at_10_pct": 95.33,
+    "worker_ipc_p50_ms": 1.0435,
+    "worker_ipc_p95_ms": 1.8657
+  }
+}

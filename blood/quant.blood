@@ -5,6 +5,11 @@ pub struct Quantized {
     values: Vec<i8>
 }
 
+pub struct Quantized256 {
+    // 4 x u64 per row (32 bytes = 256 bits) for POPCNT search
+    words: Vec<u64>
+}
+
 priv fn bits(v: Vec<f32>) -> u64 {
     let packed: u64 = 0
     for x in v {
@@ -15,16 +20,58 @@ priv fn bits(v: Vec<f32>) -> u64 {
 }
 
 pub fn quantize(g: Graph, binary: bool) -> Quantized {
-    let index = Quantized { signs: [],values: [] }
+    let index = Quantized { signs: [], values: [] }
     for row in g.rows {
         let v = embed(row)
         if binary {
             index.signs.push(bits(v))
         } else {
-            for x in v { index.values.push(std.f32.round(127.0*x).to_i8()) }
+            for x in v { index.values.push(std.f32.round(127.0 * x).to_i8()) }
         }
     }
     index
+}
+
+pub fn quantize256(g: Graph) -> Quantized256 {
+    let words: Vec<u64> = []
+    for row in g.rows {
+        let p = pack256(embed256(row))
+        for w in p { words.push(w) }
+    }
+    Quantized256 { words: words }
+}
+
+pub fn compact_search256(g: Graph, idx: Quantized256, q: str, k: u64) -> Vec<str> {
+    if k == 0 || idx.words.len() != 4 * g.rows.len() { return [] }
+    let qp = pack256(embed256(q))
+    let ids: Vec<u64> = []
+    let scores: Vec<i64> = []
+    for i in 0..g.rows.len() {
+        let base = 4 * i
+        let dist: u64 = 0
+        for j in 0..4 {
+            dist += std.u64.popcount(qp[j] ^ idx.words[base + j])
+        }
+        let score = 256 - dist.to_i64()
+        let pos = ids.len()
+        if pos == k && score <= scores[pos - 1] { continue }
+        if pos < k {
+            ids.push(i)
+            scores.push(score)
+        } else {
+            pos -= 1
+        }
+        while pos > 0 && score > scores[pos - 1] {
+            scores[pos] = scores[pos - 1]
+            ids[pos] = ids[pos - 1]
+            pos -= 1
+        }
+        scores[pos] = score
+        ids[pos] = i
+    }
+    let out: Vec<str> = []
+    for id in ids { out.push(g.rows[id].clone()) }
+    out
 }
 
 pub fn compact_search(g: Graph, idx: Quantized, q: str, k: u64) -> Vec<str> {
@@ -32,25 +79,25 @@ pub fn compact_search(g: Graph, idx: Quantized, q: str, k: u64) -> Vec<str> {
     let mask = bits(query)
     let ids: Vec<u64> = []
     let scores: Vec<i64> = []
-    if k == 0 || (idx.signs.len() != g.rows.len() && idx.values.len() != 64*g.rows.len()) { return [] }
+    if k == 0 || (idx.signs.len() != g.rows.len() && idx.values.len() != 64 * g.rows.len()) { return [] }
     for i in 0..g.rows.len() {
         let score: i64 = 0
         if idx.signs.len() == g.rows.len() {
-            score = 64-std.u64.popcount(mask ^ idx.signs[i]).to_i64()
+            score = 64 - std.u64.popcount(mask ^ idx.signs[i]).to_i64()
         } else {
             for j in 0..64 {
-                score += idx.values[64*i+j].to_i64()*std.f32.round(query[j]*127.0).to_i64()
+                score += idx.values[64 * i + j].to_i64() * std.f32.round(query[j] * 127.0).to_i64()
             }
         }
         let pos = ids.len()
-        if pos == k && score <= scores[pos-1] { continue }
+        if pos == k && score <= scores[pos - 1] { continue }
         if pos < k {
             ids.push(i)
             scores.push(score)
         } else { pos -= 1 }
-        while pos > 0 && score > scores[pos-1] {
-            scores[pos] = scores[pos-1]
-            ids[pos] = ids[pos-1]
+        while pos > 0 && score > scores[pos - 1] {
+            scores[pos] = scores[pos - 1]
+            ids[pos] = ids[pos - 1]
             pos -= 1
         }
         scores[pos] = score
@@ -62,11 +109,14 @@ pub fn compact_search(g: Graph, idx: Quantized, q: str, k: u64) -> Vec<str> {
 }
 
 test "quantized top k and packed size" {
-    let g = replay("remember\tred fox\nremember\tgreen tree\nremember\tred sand\n",3)
-    let one = quantize(g,true)
-    let eight = quantize(g,false)
+    let g = replay("remember\tred fox\nremember\tgreen tree\nremember\tred sand\n", 3)
+    let one = quantize(g, true)
+    let eight = quantize(g, false)
+    let b256 = quantize256(g)
     assert one.signs.len() == 3 && one.values.len() == 0
     assert eight.values.len() == 192 && eight.signs.len() == 0
-    assert compact_search(g,one,"red sand",2)[0] == "red sand"
-    assert compact_search(g,eight,"green tree",2)[0] == "green tree"
+    assert b256.words.len() == 12
+    assert compact_search(g, one, "red sand", 2)[0] == "red sand"
+    assert compact_search(g, eight, "green tree", 2)[0] == "green tree"
+    assert compact_search256(g, b256, "red sand", 2)[0] == "red sand"
 }

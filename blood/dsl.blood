@@ -1,0 +1,368 @@
+namespace memless
+
+// Full GraphDSL AST, deterministic NL-to-GraphDSL compiler (AR/EN),
+// query router (hybrid | dsl | multihop), and iterative multi-hop planner.
+
+pub struct QueryPlan {
+    operation: str
+    seed_entities: Vec<str>
+    search_text: str
+    node_type: str
+    relation: str
+    max_hops: u64
+    include_superseded: bool
+    limit: u64
+}
+
+pub fn default_plan(search_text: str) -> QueryPlan {
+    QueryPlan {
+        operation: "traverse",
+        seed_entities: [],
+        search_text: search_text.clone(),
+        node_type: "",
+        relation: "",
+        max_hops: 2,
+        include_superseded: false,
+        limit: 25,
+    }
+}
+
+priv fn has_any(text: str, kws: Vec<str>) -> bool {
+    for kw in kws {
+        if std.text.contains(text, kw) { return true }
+    }
+    false
+}
+
+pub fn choose_strategy(question: str) -> str {
+    let q = normalize_ar(std.text.lower(question))
+    if has_any(q, ["how many", "count", "total", "number of", "path between", "connected to", "connection between", "كم", "عدد", "اجمالي", "مسار بين", "علاقه بين"]) {
+        return "dsl"
+    }
+    if has_any(q, ["why", "how did", "who changed", "what changed", "explain", "because", "decision", "previously", "history", "evolution", "ليه", "لماذا", "مين غير", "اتغير", "تغير", "سبب", "قرار", "تاريخ"]) {
+        return "multihop"
+    }
+    "hybrid"
+}
+
+pub fn compile_dsl(g: Graph, question: str) -> QueryPlan {
+    let q_lower = std.text.lower(question)
+    let q = normalize_ar(q_lower)
+    let include_superseded = has_any(q, ["history", "changed", "previously", "before", "used to", "old", "evolution", "تاريخ", "اتغير", "تغير", "قبل", "سابقا", "قديم"])
+    let op = if has_any(q, ["how many", "count", "total", "number of", "كم", "عدد", "اجمالي"]) {
+        "aggregate"
+    } else if has_any(q, ["path between", "connected to", "connection between", "how is", "related to", "علاقه بين", "مسار بين", "يربط"]) {
+        "shortest_path"
+    } else if has_any(q, ["why", "provenance", "trace", "tool", "decision", "step", "run", "ليه", "سبب", "اداه", "ادوات", "قرار", "خطوات", "تتبع"]) {
+        "trace_provenance"
+    } else {
+        "traverse"
+    }
+    let node_type = ""
+    if has_any(q, ["tool", "tools", "اداه", "ادوات"]) {
+        node_type = "tool_call"
+    } else if has_any(q, ["decision", "decisions", "قرار", "قرارات"]) {
+        node_type = "decision"
+    } else if has_any(q, ["run", "runs", "تشغيل"]) {
+        node_type = "run"
+    } else if has_any(q, ["step", "steps", "خطوه", "خطوات"]) {
+        node_type = "step"
+    }
+    // Extract known graph entity names present in the question (longest first)
+    let candidates: Vec<str> = []
+    let seen: Map<str, bool> = Map.new()
+    for node_name in g.links.keys_view() {
+        let k = node_name.clone()
+        if k.len() >= 2 && !seen.contains(k) {
+            seen.insert(k.clone(), true)
+            candidates.push(move k)
+        }
+    }
+    for edges in g.links.values_view() {
+        for dst in edges {
+            if dst.len() >= 2 && !seen.contains(dst) {
+                seen.insert(dst.clone(), true)
+                candidates.push(dst.clone())
+            }
+        }
+    }
+    candidates.sort_by_key { s => -(s.len().to_i64()) }
+    let seeds: Vec<str> = []
+    for name in candidates {
+        if std.text.contains(q, normalize_ar(std.text.lower(name))) {
+            seeds.push(name.clone())
+            if seeds.len() >= 3 { break }
+        }
+    }
+    let relation = ""
+    for rel in ["works at", "depends on", "uses", "owns", "belongs to", "switched from"] {
+        if std.text.contains(q_lower, rel) {
+            relation = rel.clone()
+            break
+        }
+    }
+    QueryPlan {
+        operation: op,
+        seed_entities: seeds,
+        search_text: question.clone(),
+        node_type: node_type,
+        relation: relation,
+        max_hops: 2,
+        include_superseded: include_superseded,
+        limit: 25,
+    }
+}
+
+priv fn expand_nodes(g: Graph, seeds: Vec<str>, max_hops: u64, limit: u64) -> Vec<str> {
+    let seen: Map<str, bool> = Map.new()
+    let q: Vec<str> = []
+    for s in seeds {
+        if !seen.contains(s) {
+            seen.insert(s.clone(), true)
+            q.push(s.clone())
+        }
+    }
+    let i: u64 = 0
+    for d in 0..max_hops {
+        let stop = q.len()
+        if i >= stop || q.len() >= limit { break }
+        while i < stop && q.len() < limit {
+            if g.links.get_view(q[i]) is .Some(edges) {
+                for v in edges {
+                    if !seen.contains(v) && q.len() < limit {
+                        seen.insert(v.clone(), true)
+                        q.push(v.clone())
+                    }
+                }
+            }
+            i += 1
+        }
+    }
+    q
+}
+
+priv fn plan_to_json(plan: QueryPlan) -> str {
+    "{\"operation\":${std.json.encode(plan.operation)},\"seed_entities\":${std.json.encode(plan.seed_entities)},\"search_text\":${std.json.encode(plan.search_text)},\"node_type\":${std.json.encode(plan.node_type)},\"relation\":${std.json.encode(plan.relation)},\"max_hops\":${plan.max_hops},\"include_superseded\":${plan.include_superseded},\"limit\":${plan.limit}}"
+}
+
+pub fn execute_dsl(g: Graph, plan: QueryPlan) -> str {
+    let ar = is_arabic(plan.search_text)
+    let trace: Vec<str> = ["DSL execute: operation=${plan.operation}, include_superseded=${plan.include_superseded}"]
+    let nodes: Vec<str> = []
+    let edges: Vec<str> = []
+    let answer = ""
+    let extra_meta = ""
+    if plan.operation == "aggregate" {
+        let count: u64 = if plan.node_type == "tool_call" {
+            g.tools
+        } else if plan.seed_entities.len() > 0 {
+            let expanded = expand_nodes(g, plan.seed_entities, plan.max_hops, plan.limit)
+            for n in expanded {
+                nodes.push(n.clone())
+                if g.links.get_view(n) is .Some(es) {
+                    for v in es { edges.push("$n -> $v") }
+                }
+            }
+            nodes.len()
+        } else {
+            for k in g.links.keys_view() {
+                if nodes.len() < plan.limit { nodes.push(k.clone()) }
+                if g.links.get_view(k) is .Some(es) {
+                    for v in es {
+                        if edges.len() < plan.limit { edges.push("${k} -> $v") }
+                    }
+                }
+            }
+            nodes.len()
+        }
+        trace.push("Aggregated count=$count (node_type=${plan.node_type})")
+        answer = if ar {
+            "الإحصاء من الـ Graph: $count (عقد: ${nodes.len()}، علاقات: ${edges.len()})."
+        } else {
+            "Graph aggregation result: $count (${nodes.len()} nodes, ${edges.len()} edges)."
+        }
+        extra_meta = "\"node_count\":$count,\"edge_count\":${edges.len()}"
+    } else if plan.operation == "shortest_path" {
+        if plan.seed_entities.len() >= 2 {
+            let p = path(g, plan.seed_entities[0], plan.seed_entities[1])
+            let hops: u64 = 0
+            if p != "" {
+                let parts = std.text.split(p, " -> ")
+                hops = parts.len() - 1
+                for part in parts { nodes.push(part.clone()) }
+                for i in 0..parts.len() - 1 { edges.push("${parts[i]} -> ${parts[i+1]}") }
+            }
+            trace.push("Shortest path '${plan.seed_entities[0]}' -> '${plan.seed_entities[1]}': $hops hops")
+            answer = if p != "" { p } else { "No path found." }
+            extra_meta = "\"path_length\":$hops"
+        } else {
+            trace.push("Shortest path requires 2 resolved entities; falling back to traverse.")
+            answer = ask_smart(g, plan.search_text)
+        }
+    } else if plan.operation == "trace_provenance" {
+        let seeds = plan.seed_entities.clone()
+        if seeds.len() == 0 {
+            let top = ask_smart(g, plan.search_text)
+            if top != "" { nodes.push(top.clone()) }
+        } else {
+            nodes = expand_nodes(g, seeds, std.num.max(plan.max_hops, 3), plan.limit)
+            for n in nodes {
+                if g.links.get_view(n) is .Some(es) {
+                    for v in es { edges.push("$n -> $v") }
+                }
+            }
+        }
+        trace.push("Traced provenance: ${nodes.len()} nodes, ${edges.len()} edges")
+        answer = if edges.len() > 0 { std.text.join(edges, "; ") } else { std.text.join(nodes, "; ") }
+        extra_meta = "\"node_count\":${nodes.len()},\"edge_count\":${edges.len()}"
+    } else {
+        // traverse
+        if plan.seed_entities.len() > 0 {
+            nodes = expand_nodes(g, plan.seed_entities, plan.max_hops, plan.limit)
+            for n in nodes {
+                if g.links.get_view(n) is .Some(es) {
+                    for v in es { edges.push("$n -> $v") }
+                }
+            }
+            trace.push("Traversed ${plan.max_hops} hops -> ${nodes.len()} nodes, ${edges.len()} edges")
+        } else {
+            let hit = ask_smart(g, plan.search_text)
+            if hit != "" { nodes.push(hit.clone()) }
+            trace.push("Fallback retrieval matched ${nodes.len()} memory rows")
+        }
+        answer = if edges.len() > 0 { std.text.join(edges, "; ") } else { std.text.join(nodes, "; ") }
+        extra_meta = "\"node_count\":${nodes.len()},\"edge_count\":${edges.len()}"
+    }
+    "{\"question\":${std.json.encode(plan.search_text)},\"answer\":${std.json.encode(answer)},\"strategy_used\":\"dsl\",\"compiled_plan\":${plan_to_json(plan)},\"nodes\":${std.json.encode(nodes)},\"edges\":${std.json.encode(edges)},\"reasoning_trace\":${std.json.encode(trace)},\"metadata\":{\"operation\":${std.json.encode(plan.operation)},$extra_meta}}"
+}
+
+pub fn parse_plan_json(raw: str) -> QueryPlan {
+    let p = default_plan("")
+    let obj = std.json.Value.parse(raw) ?? { return p }
+    let op = field(obj, "operation")
+    if op != "" { p.operation = op }
+    let st = field(obj, "search_text")
+    if st != "" { p.search_text = st }
+    let nt = field(obj, "node_type")
+    if nt != "" { p.node_type = nt }
+    let rel = field(obj, "relation")
+    if rel != "" { p.relation = rel }
+    if obj.get_view("max_hops") is .Some(v) {
+        if v.as_u64() is .Some(h) { p.max_hops = std.num.clamp(h, 1, 5) }
+    }
+    if obj.get_view("limit") is .Some(v) {
+        if v.as_u64() is .Some(l) { p.limit = std.num.clamp(l, 1, 200) }
+    }
+    if obj.get_view("include_superseded") is .Some(v) {
+        if v.as_bool() is .Some(b) { p.include_superseded = b }
+    }
+    if obj.get_view("seed_entities") is .Some(arr) {
+        let seeds: Vec<str> = std.json.decode(arr.encode()) ?? []
+        p.seed_entities = seeds
+    }
+    p
+}
+
+pub fn multihop_query(g: Graph, question: str, max_steps: u64) -> str {
+    let trace: Vec<str> = []
+    let actions: Vec<str> = []
+    let evidence: Vec<str> = []
+    let seen: Map<str, bool> = Map.new()
+    let nodes: Vec<str> = []
+    let node_seen: Map<str, bool> = Map.new()
+
+    // Step 1: seed search via hybrid palace/BM25+
+    actions.push("seed_search")
+    let top_rows = bm25_plus_topk(g, question, 5)
+    for row in top_rows {
+        if !seen.contains(row) {
+            seen.insert(row.clone(), true)
+            evidence.push(row.clone())
+        }
+        if parse_fact(row) is .Some(f) {
+            if !node_seen.contains(f.subject) {
+                node_seen.insert(f.subject.clone(), true)
+                nodes.push(f.subject.clone())
+            }
+            if !node_seen.contains(f.object) {
+                node_seen.insert(f.object.clone(), true)
+                nodes.push(f.object.clone())
+            }
+        }
+    }
+    trace.push("Step 1 [seed_search]: ${evidence.len()} rows, ${nodes.len()} entities")
+
+    // Step 2+: expand neighbors & trace provenance
+    let step: u64 = 1
+    while step < max_steps && nodes.len() > 0 {
+        let expanded = expand_nodes(g, nodes, 1, 40)
+        let added: u64 = 0
+        for n in expanded {
+            if !node_seen.contains(n) {
+                node_seen.insert(n.clone(), true)
+                nodes.push(n.clone())
+                added += 1
+            }
+        }
+        actions.push("expand_neighbors")
+        trace.push("Step ${step + 1} [expand_neighbors]: +$added nodes (total ${nodes.len()})")
+        if added == 0 { break }
+        step += 1
+    }
+    actions.push("finish")
+    trace.push("Step ${actions.len()} [finish]: sufficient evidence collected.")
+
+    let answer = if evidence.len() > 0 {
+        std.text.join(evidence, "\n")
+    } else if nodes.len() > 0 {
+        std.text.join(nodes, ", ")
+    } else {
+        "No matching evidence found."
+    }
+    "{\"question\":${std.json.encode(question)},\"answer\":${std.json.encode(answer)},\"strategy_used\":\"multihop\",\"nodes\":${std.json.encode(nodes)},\"evidence\":${std.json.encode(evidence)},\"reasoning_trace\":${std.json.encode(trace)},\"metadata\":{\"steps_executed\":${actions.len()},\"actions\":${std.json.encode(actions)}}}"
+}
+
+pub fn route_and_answer(g: Graph, question: str) -> str {
+    let strategy = choose_strategy(question)
+    if strategy == "dsl" {
+        return execute_dsl(g, compile_dsl(g, question))
+    }
+    if strategy == "multihop" {
+        return multihop_query(g, question, 3)
+    }
+    let top = bm25_plus_topk(g, question, 5)
+    let answer = if top.len() > 0 { top[0].clone() } else { "" }
+    "{\"question\":${std.json.encode(question)},\"answer\":${std.json.encode(answer)},\"strategy_used\":\"hybrid\",\"evidence\":${std.json.encode(top)},\"reasoning_trace\":[\"Hybrid BM25+ retrieval returned ${top.len()} rows\"]}"
+}
+
+test "graphdsl routing, compile, aggregate, shortest path, and arabic" {
+    let data = "remember\tOrderService uses Redis.\nremember\tOrderService depends on AuthService.\nremember\tAuthService uses Postgres.\nremember\tOrderService switched from Redis to Dragonfly because of memory overhead.\nrecord\trun1\ttool\tlookup\tsrc1\nrecord\trun1\ttool\tcalc\tsrc2\n"
+    let g = replay(data, 10)
+    assert choose_strategy("How many tools were called?") == "dsl"
+    assert choose_strategy("كم أداة تم استخدامها؟") == "dsl"
+    assert choose_strategy("What changed for OrderService and why?") == "multihop"
+    assert choose_strategy("What does AuthService use?") == "hybrid"
+
+    let p = compile_dsl(g, "How many tools were called?")
+    assert p.operation == "aggregate"
+    assert p.node_type == "tool_call"
+    let agg_json = execute_dsl(g, p)
+    assert std.text.contains(agg_json, "\"node_count\":2")
+
+    let sp = QueryPlan {
+        operation: "shortest_path",
+        seed_entities: ["OrderService", "Postgres"],
+        search_text: "path",
+        node_type: "",
+        relation: "",
+        max_hops: 4,
+        include_superseded: false,
+        limit: 25,
+    }
+    let sp_json = execute_dsl(g, sp)
+    assert std.text.contains(sp_json, "\"path_length\":2")
+    assert std.text.contains(sp_json, "AuthService")
+
+    let mh = multihop_query(g, "What changed for OrderService and why?", 3)
+    assert std.text.contains(mh, "Dragonfly")
+}

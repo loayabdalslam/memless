@@ -16,7 +16,7 @@ from memless.models import (
     utc_now,
 )
 from memless.providers.base import EmbeddingProvider, LLMProvider
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 class IngestionPipeline:
@@ -24,7 +24,7 @@ class IngestionPipeline:
 
     def __init__(
         self,
-        store: RustGraphStore,
+        store: BloodGraphStore,
         embedder: EmbeddingProvider,
         llm: LLMProvider,
     ) -> None:

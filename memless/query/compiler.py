@@ -4,7 +4,7 @@ from memless.models import AgentContext, QueryResult
 from memless.providers.base import LLMProvider
 from memless.providers.local import is_arabic
 from memless.query.dsl import GraphDSLExecutor, GraphQueryPlan
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 class NLQueryCompiler:
@@ -12,7 +12,7 @@ class NLQueryCompiler:
 
     def __init__(
         self,
-        store: RustGraphStore,
+        store: BloodGraphStore,
         llm: LLMProvider,
         executor: GraphDSLExecutor,
     ) -> None:

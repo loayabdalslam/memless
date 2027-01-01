@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from memless.models import AgentContext, Edge
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 def resolve_and_insert_edge(
-    store: RustGraphStore,
+    store: BloodGraphStore,
     new_edge: Edge,
     ctx: AgentContext,
     exclusive: bool = False,

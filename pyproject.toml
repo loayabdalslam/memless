@@ -1,16 +1,16 @@
 [build-system]
-requires = ["maturin>=1.7,<2.0"]
-build-backend = "maturin"
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
 
 [project]
 name = "memless"
-version = "0.4.2"
-description = "Hyper-compressed, Rust-powered Agentic Graph Database with Natural Language Querying (Arabic & English), bi-temporal memory, branching, and MCP server."
+version = "0.5.0"
+description = "Blood-powered, hyper-compressed Agentic Graph Database with GraphDSL, Memory Palace, Distributed Sharding, bi-temporal memory, branching, and MCP server."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
-    { name = "Memless Contributors" },
+    { name = "Loaii abdalslam" },
 ]
 keywords = [
     "graph-database",
@@ -18,7 +18,7 @@ keywords = [
     "agent-memory",
     "graphrag",
     "natural-language-query",
-    "rust",
+    "blood",
     "mcp",
     "bi-temporal",
 ]
@@ -33,7 +33,6 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "Programming Language :: Rust",
     "Topic :: Database :: Database Engines/Servers",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
@@ -47,27 +46,26 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",
-    "maturin>=1.7,<2.0",
 ]
 bench = [
     "networkx>=3.3",
     "duckdb>=1.1.0",
+    "numpy>=1.26",
+    "faiss-cpu>=1.8",
+    "sentence-transformers>=3.0",
 ]
 
 [project.urls]
 Homepage = "https://memless.racore.xyz/"
 Documentation = "https://memless.racore.xyz/docs.html"
-Repository = "https://github.com/racore-xyz/memless"
-Issues = "https://github.com/racore-xyz/memless/issues"
+Repository = "https://github.com/loayabdalslam/memless"
+Issues = "https://github.com/loayabdalslam/memless/issues"
 
 [project.scripts]
 memless = "memless.cli:main"
 
-[tool.maturin]
-features = ["pyo3/extension-module"]
-module-name = "memless._core"
-python-source = "."
-include = ["LICENSE", "README.md", "assets/memless-logo.svg"]
+[tool.hatch.build.targets.wheel]
+packages = ["memless"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

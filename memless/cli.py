@@ -29,7 +29,7 @@ def _build_db(args: argparse.Namespace) -> MemlessDB:
 
 
 def _run_quick_demo() -> None:
-    print("Memless Rust-Powered Agentic Graph Database — One-Command Quick Demo\n")
+    print("Memless Blood-Powered Agentic Graph Database — One-Command Quick Demo\n")
     with MemlessDB(":memory:") as db:
         t1 = datetime(2026, 1, 10, tzinfo=timezone.utc)
         t2 = datetime(2026, 4, 20, tzinfo=timezone.utc)
@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     p_ask.add_argument("--include-superseded", action="store_true")
 
     sub.add_parser("stats", help="Show graph statistics")
-    sub.add_parser("version", help="Show Memless version and Rust core status")
+    sub.add_parser("version", help="Show Memless version and Blood core status")
 
     p_srv = sub.add_parser("serve", help="Run FastAPI HTTP server")
     p_srv.add_argument("--host", default="127.0.0.1")
@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "version":
-        print(json.dumps({"memless": "0.4.2", "core": "rust_abi3", "python": sys.version.split()[0]}, indent=2))
+        print(json.dumps({"memless": "0.5.0", "core": "blood", "python": sys.version.split()[0]}, indent=2))
         return 0
 
     db = _build_db(args)

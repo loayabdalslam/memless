@@ -1,0 +1,81 @@
+{
+  "corpus": {
+    "name": "Unicode Unihan 15.1.0",
+    "records": 1000000,
+    "sha256": "170308ea6866f9762c31e193090e8d9c7ba5bb14139dc0ac48cd09636aa6f544",
+    "queries_per_task": 200,
+    "warmup_queries": 12
+  },
+  "hardware": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "cpu_threads": 16
+  },
+  "embedding_model": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "dim": 384,
+    "encode_1m_seconds": 98.38,
+    "docs_per_sec": 10164.8,
+    "float32_matrix_mb": 1464.84,
+    "binary_1bit_mb": 45.78
+  },
+  "index_build_seconds": {
+    "faiss_flat_ip": 1.05,
+    "faiss_ivf_flat_1024_p16": 5.724,
+    "faiss_binary_1bit": 0.637
+  },
+  "benchmarks": {
+    "key": {
+      "rag_faiss_flat_ip_384d": {
+        "p50_us": 67904.5,
+        "p95_us": 77411.9,
+        "p99_us": 83230.1,
+        "top1": 77,
+        "hit5": 118,
+        "total": 200
+      },
+      "rag_faiss_ivf_1024_p16": {
+        "p50_us": 2491.1,
+        "p95_us": 6286.9,
+        "p99_us": 6863.4,
+        "top1": 77,
+        "hit5": 116,
+        "total": 200
+      },
+      "rag_faiss_binary_1bit_384b": {
+        "p50_us": 5747.8,
+        "p95_us": 7922.8,
+        "p99_us": 8849.2,
+        "top1": 37,
+        "hit5": 65,
+        "total": 200
+      }
+    },
+    "gloss": {
+      "rag_faiss_flat_ip_384d": {
+        "p50_us": 71806.5,
+        "p95_us": 88844.2,
+        "p99_us": 94643.9,
+        "top1": 64,
+        "hit5": 100,
+        "total": 200
+      },
+      "rag_faiss_ivf_1024_p16": {
+        "p50_us": 1527.3,
+        "p95_us": 3159.1,
+        "p99_us": 4472.0,
+        "top1": 32,
+        "hit5": 45,
+        "total": 200
+      },
+      "rag_faiss_binary_1bit_384b": {
+        "p50_us": 5877.5,
+        "p95_us": 8556.9,
+        "p99_us": 8765.6,
+        "top1": 58,
+        "hit5": 88,
+        "total": 200
+      }
+    }
+  }
+}

@@ -1,42 +1,146 @@
 namespace memless
 
-// Rank rare matches, then pass a fraction of their weight across title mentions.
-// Store titled notes as "Title | body".
-pub fn palace(g: Graph, q: str, k: u64) -> Vec<str> {
-    let scores: Vec<f64> = Vec.filled(g.rows.len(),0.0)
-    let ids: Vec<u64> = []
-    for t in tokens(q) {
-        if g.postings.get_view(t) is .Some(matches) {
-            let w = weight(g.rows.len(),matches.len())
-            for id in matches { scores[id] += w }
+// Memory Palace with inverted title index (no O(N) full scan),
+// root-skeleton + normalized BM25+, and spreading activation across entity bridges.
+
+pub struct PalaceIndex {
+    titles: Vec<str>
+    bodies: Vec<str>
+    postings: Map<str, Vec<u64>>
+    title_postings: Map<str, Vec<u64>>
+    bridges: Map<u64, Vec<u64>>
+}
+
+pub fn build_palace(g: Graph) -> PalaceIndex {
+    let titles: Vec<str> = []
+    let bodies: Vec<str> = []
+    let postings: Map<str, Vec<u64>> = Map.new()
+    let title_postings: Map<str, Vec<u64>> = Map.new()
+    let n = g.rows.len()
+    for i in 0..n {
+        let row = g.rows[i]
+        let title = ""
+        let body = row.clone()
+        if std.text.contains(row, " | ") {
+            if (try std.text.split_once(row, " | ")) is .Ok(pair) {
+                title = pair.before.clone()
+                body = pair.after.clone()
+            }
         }
-    }
-    let base = scores.clone()
-    for i in 0..g.rows.len() {
-        let title = std.text.split_once(g.rows[i]," | ") ?? { continue }
-        let words = tokens(title.before)
-        if words.len() == 0 { continue }
-        if g.postings.get_view(words[0]) is .Some(matches) {
-            for j in matches {
-                if i != j && base[j] > 0.0 && std.text.contains(std.text.lower(g.rows[j]),std.text.lower(title.before)) {
-                    scores[i] += base[j]*0.5
+        titles.push(title.clone())
+        bodies.push(body.clone())
+        // Index words + stems + root skeletons for body + title
+        let seen: Map<str, bool> = Map.new()
+        for tok in tokens_norm(row) {
+            if tok == "" || is_stopword(tok) { continue }
+            for key in [tok.clone(), stem_token(tok), root_skeleton(tok)] {
+                if !seen.contains(key) {
+                    seen.insert(key.clone(), true)
+                    let ids = postings.remove(key) ?? []
+                    ids.push(i)
+                    postings.insert(key.clone(), move ids)
+                }
+            }
+        }
+        if title != "" {
+            let t_seen: Map<str, bool> = Map.new()
+            for tw in tokens_norm(title) {
+                if tw.len() >= 3 && !is_stopword(tw) && !t_seen.contains(tw) {
+                    t_seen.insert(tw.clone(), true)
+                    let ids = title_postings.remove(tw) ?? []
+                    ids.push(i)
+                    title_postings.insert(tw.clone(), move ids)
                 }
             }
         }
     }
-    for i in 0..g.rows.len() { if scores[i] > 0.0 { ids.push(i) } }
-    ids.sort_by_key { i => -(scores[i]*1000000.0).to_i64() }
+    // Build directed entity bridges using inverted title postings
+    let bridges: Map<u64, Vec<u64>> = Map.new()
+    for i in 0..n {
+        let title = titles[i]
+        if title == "" { continue }
+        let t_low = std.text.lower(title)
+        let first_tok = ""
+        for tw in tokens_norm(title) {
+            if tw.len() >= 3 && !is_stopword(tw) {
+                first_tok = tw.clone()
+                break
+            }
+        }
+        if first_tok == "" { continue }
+        if postings.get_view(first_tok) is .Some(mentions) {
+            for j in mentions {
+                if i == j { continue }
+                if std.text.contains(std.text.lower(g.rows[j]), t_low) {
+                    let b = bridges.remove(j) ?? []
+                    if !b.contains(i) { b.push(i) }
+                    bridges.insert(j, move b)
+                }
+            }
+        }
+    }
+    PalaceIndex {
+        titles: titles,
+        bodies: bodies,
+        postings: postings,
+        title_postings: title_postings,
+        bridges: bridges,
+    }
+}
+
+pub fn palace_query(g: Graph, idx: PalaceIndex, q: str, k: u64, enable_spreading: bool) -> Vec<str> {
+    let n = g.rows.len()
+    if n == 0 || k == 0 { return [] }
+    let scores: Vec<f64> = Vec.filled(n, 0.0)
+    let seen_q: Map<str, bool> = Map.new()
+    for tok in tokens_norm(q) {
+        if tok == "" || is_stopword(tok) { continue }
+        let keys = [tok.clone(), stem_token(tok), root_skeleton(tok)]
+        let weights: Vec<f64> = [1.0, 0.7, 0.4]
+        for ki in 0..3 {
+            let key = keys[ki]
+            if seen_q.contains(key) { continue }
+            seen_q.insert(key.clone(), true)
+            if idx.postings.get_view(key) is .Some(matches) {
+                let idf = weight(n, matches.len()) * weights[ki]
+                for id in matches { scores[id] += idf }
+            }
+            if idx.title_postings.get_view(key) is .Some(tmatches) {
+                let tidf = weight(n, tmatches.len()) * weights[ki] * 0.65
+                for id in tmatches { scores[id] += tidf }
+            }
+        }
+    }
+    if enable_spreading {
+        let base = scores.clone()
+        for i in 0..n {
+            if base[i] <= 0.0 { continue }
+            if idx.bridges.get_view(i) is .Some(targets) {
+                for j in targets {
+                    scores[j] += base[i] * 0.5
+                }
+            }
+        }
+    }
+    let ids: Vec<u64> = []
+    for i in 0..n { if scores[i] > 0.0 { ids.push(i) } }
+    ids.sort_by_key { i => -(scores[i] * 1000000.0).to_i64() }
     let out: Vec<str> = []
-    for i in 0..std.num.min(ids.len(),k) { out.push(g.rows[ids[i]].clone()) }
+    for i in 0..std.num.min(ids.len(), k) { out.push(g.rows[ids[i]].clone()) }
     out
+}
+
+pub fn palace(g: Graph, q: str, k: u64) -> Vec<str> {
+    let idx = build_palace(g)
+    palace_query(g, idx, q, k, true)
 }
 
 test "title bridges spread to related documents" {
     let g = empty()
-    remember(mut g,"American History X | Film directed by Tony Kaye.")
-    remember(mut g,"Tony Kaye | British director born in London.")
-    remember(mut g,"Breakfast | Banana pancakes")
-    let out = palace(g,"American History X",2)
+    remember(mut g, "American History X | Film directed by Tony Kaye.")
+    remember(mut g, "Tony Kaye | British director born in London.")
+    remember(mut g, "Breakfast | Banana pancakes")
+    let out = palace(g, "American History X", 2)
     assert out.len() == 2
-    assert std.text.contains(out[1],"London")
+    assert std.text.contains(out[1], "London")
 }

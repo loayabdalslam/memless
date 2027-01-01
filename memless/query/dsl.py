@@ -14,11 +14,11 @@ from memless.models import (
     Subgraph,
 )
 from memless.providers.base import EmbeddingProvider
-from memless.storage.rust_store import RustGraphStore
+from memless.storage.blood_store import BloodGraphStore
 
 
 class GraphQueryPlan(BaseModel):
-    """Deterministic GraphDSL AST executed against RustGraphStore."""
+    """Deterministic GraphDSL AST executed against BloodGraphStore."""
 
     operation: Literal["traverse", "aggregate", "shortest_path", "trace_provenance"] = "traverse"
     seed_entities: list[str] = Field(default_factory=list)
@@ -33,7 +33,7 @@ class GraphQueryPlan(BaseModel):
 class GraphDSLExecutor:
     def __init__(
         self,
-        store: RustGraphStore,
+        store: BloodGraphStore,
         embedder: EmbeddingProvider,
         provenance: ProvenanceTracker,
     ) -> None:

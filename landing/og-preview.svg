@@ -27,6 +27,6 @@
   </g>
   <text x="348" y="292" font-family="Inter Tight, Helvetica, Arial, sans-serif" font-weight="800" font-size="128" letter-spacing="-6" fill="#f7f1ed">MEM<tspan fill="#ff1739">LESS</tspan></text>
   <text x="354" y="352" font-family="JetBrains Mono, monospace" font-size="26" fill="#ffddd4">stupidly fast memory for AI agents · Blood 0.0.29</text>
-  <text x="354" y="422" font-family="JetBrains Mono, monospace" font-size="22" fill="#ff4157">2.5 µs (1M keys)  ·  135/200 BM25+  ·  95.33% LongMem  ·  3.83 B/edge</text>
+  <text x="354" y="422" font-family="JetBrains Mono, monospace" font-size="22" fill="#ff4157">Hybrid Palace+BGE: 91.5% HotpotQA · 95.3% LongMem · 1.33× vs DuckDB</text>
   <text x="354" y="492" font-family="JetBrains Mono, monospace" font-size="18" fill="#8f8481">memless.racore.xyz  ·  Open for developers  ·  Enterprise: hi@racore.xyz</text>
 </svg>

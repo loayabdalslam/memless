@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Memless — stupidly fast memory for AI agents (Blood 0.0.29)</title>
-  <meta name="description" content="Memless v0.5 rebuilt natively in Blood 0.0.29. 27,162x faster than 384d Neural RAG on 1M records, 100% key recall, 95.33% LongMemEval Hit@10, 90.5% HotpotQA R@5, and 3.83 bytes/edge MCSR compression." />
+  <meta name="description" content="Memless v0.5 in Blood 0.0.29 — audited apples-to-apples against real BGE-small, all-MiniLM-L6-v2, BM25Okapi, FAISS HNSW32, Python dict, and same-schema DuckDB. Hybrid Palace v2 + BGE-small hits 91.5% HotpotQA R@5 and 95.33% LongMemEval Hit@10." />
   <meta name="theme-color" content="#090909" />
   <link rel="canonical" href="https://memless.racore.xyz/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Memless — stupidly fast memory for AI agents" />
-  <meta property="og:description" content="5 independent real benchmarks: 1M Unihan vs MiniLM-FAISS RAG, HotpotQA, LongMemEval, FB15k-237 MCSR, and 16-shard scale." />
+  <meta property="og:description" content="Fair, apples-to-apples benchmark audit: Hybrid Palace v2 + BGE-small (#1 on HotpotQA & LongMemEval), paraphrase limits, fair MCSR vs DuckDB compression, and zero LLM indexing tax." />
   <meta property="og:url" content="https://memless.racore.xyz/" />
   <meta property="og:image" content="https://memless.racore.xyz/og-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -878,13 +878,13 @@
       <h1 class="sr-only">Memless: stupidly fast local-first memory for AI agents, rebuilt natively in Blood 0.0.29</h1>
 
       <p class="hero-lead">
-        a <a class="stamp" href="#r1">27,162× faster</a> memory engine for AI agents.
-        <a class="stamp" href="#r3">multi-hop recall</a> with <a class="stamp" href="#r4">long-term chat memory</a> and
-        <a class="stamp" href="#r5">3.83 B/edge</a> compression. zero LLM indexing tax.
+        a <a class="stamp" href="#r1">zero-LLM-cost</a> lexical &amp; graph memory layer in Blood.
+        <a class="stamp" href="#r1">#1 in Hybrid RRF</a> with BGE-small (<a class="stamp" href="#r1">91.5% HotpotQA</a>,
+        <a class="stamp" href="#r2">95.3% LongMem</a>). audited honestly — no inflated baselines.
       </p>
 
       <p class="hero-note">
-        <strong>All 5 benchmark reports below are live-measured</strong> on real datasets (1M Unicode Unihan, HotpotQA, LongMemEval, FB15k-237) — explained in plain English so anyone can see <strong>what</strong> Memless wins and <strong>who</strong> it beats in 2 seconds.
+        <strong>Strict apples-to-apples audit (Jan 2027):</strong> We replaced every mismatched baseline (<span class="mono">hash256</span>, brute-force <span class="mono">FlatIP</span> on hex IDs, zeroed timestamps) with real <strong>BAAI/bge-small-en-v1.5</strong>, <strong>all-MiniLM-L6-v2</strong>, <strong>BM25Okapi</strong>, <strong>FAISS HNSW32</strong>, <strong>Python dict</strong>, and same-schema <strong>DuckDB</strong>.
       </p>
 
       <div class="install-box">
@@ -912,22 +912,22 @@
   <!-- TICKER -->
   <div class="ticker" aria-hidden="true">
     <div class="ticker-track">
-      <span><b>2.5 µs</b> 1M key lookup (200/200)</span>
-      <span><b>27,162×</b> faster than 384d FAISS FlatIP</span>
-      <span><b>135/200</b> BM25+ gloss vs 64/200 MiniLM</span>
+      <span><b>91.50%</b> HotpotQA R@5 (Hybrid Palace+BGE)</span>
+      <span><b>52.00%</b> Bridge Hit@2 (#1 overall)</span>
+      <span><b>93.33%</b> LongMemEval Hit@5 (Hybrid)</span>
       <span><b>95.33%</b> LongMemEval Hit@10</span>
-      <span><b>90.5%</b> HotpotQA Recall@5</span>
-      <span><b>49.0%</b> Bridge Hit@2 (3.83× Vector RAG)</span>
-      <span><b>3.83 B/edge</b> FB15k-237 MCSR v1</span>
-      <span><b>3.36M ops/s</b> 16-shard engine</span>
-      <span><b>2.5 µs</b> 1M key lookup (200/200)</span>
-      <span><b>27,162×</b> faster than 384d FAISS FlatIP</span>
-      <span><b>135/200</b> BM25+ gloss vs 64/200 MiniLM</span>
+      <span><b>1.33×</b> smaller than 2-col DuckDB (3.83 vs 5.11 B)</span>
+      <span><b>1.27×</b> smaller than 5-col DuckDB (13.34 vs 16.95 B)</span>
+      <span><b>$0</b> write-time LLM indexing tax</span>
+      <span><b>28% vs 100%</b> paraphrase gap (use Hybrid!)</span>
+      <span><b>91.50%</b> HotpotQA R@5 (Hybrid Palace+BGE)</span>
+      <span><b>52.00%</b> Bridge Hit@2 (#1 overall)</span>
+      <span><b>93.33%</b> LongMemEval Hit@5 (Hybrid)</span>
       <span><b>95.33%</b> LongMemEval Hit@10</span>
-      <span><b>90.5%</b> HotpotQA Recall@5</span>
-      <span><b>49.0%</b> Bridge Hit@2 (3.83× Vector RAG)</span>
-      <span><b>3.83 B/edge</b> FB15k-237 MCSR v1</span>
-      <span><b>3.36M ops/s</b> 16-shard engine</span>
+      <span><b>1.33×</b> smaller than 2-col DuckDB (3.83 vs 5.11 B)</span>
+      <span><b>1.27×</b> smaller than 5-col DuckDB (13.34 vs 16.95 B)</span>
+      <span><b>$0</b> write-time LLM indexing tax</span>
+      <span><b>28% vs 100%</b> paraphrase gap (use Hybrid!)</span>
     </div>
   </div>
 
@@ -935,31 +935,31 @@
   <section class="band" id="overview">
     <div class="wrap">
       <div class="band-head reveal">
-        <div class="band-kicker">3-second summary (no engineering degree needed)</div>
-        <h2 class="band-title">What Memless beats, at a glance.</h2>
-        <p class="band-sub">AI agents forget things fast. Most apps bolt on a heavy Vector RAG database or pay an LLM on every message. <strong>Memless in Blood 0.0.29</strong> replaces that stack with one tiny native engine — tested head-to-head against every major approach.</p>
+        <div class="band-kicker">Fair benchmark audit · Zero inflated claims</div>
+        <h2 class="band-title">Where Memless wins — and where it doesn’t.</h2>
+        <p class="band-sub">After auditing our own scripts, we found <strong>4 apples-to-oranges comparisons</strong> in our earlier marketing numbers and threw them out. Below are the <strong>exact, reproducible apples-to-apples results</strong> on real neural models, standard BM25, HNSW, and same-schema DuckDB.</p>
       </div>
 
       <div class="verdict-grid">
         <div class="verdict-card reveal">
-          <div class="verdict-big" data-count="27,162×">27,162×</div>
-          <div class="verdict-label">Faster Exact Lookup</div>
-          <div class="verdict-vs">Beats <strong>Neural RAG (MiniLM + FAISS FlatIP)</strong> and <strong>222× faster than TF-IDF</strong> on 1,000,000 real records — while scoring <strong>200/200 (100%)</strong>.</div>
+          <div class="verdict-big" data-count="91.50%">91.50%</div>
+          <div class="verdict-label">HotpotQA Recall@5 (#1)</div>
+          <div class="verdict-vs"><strong>Hybrid Palace v2 + BGE-small</strong> wins overall: <strong>52.0% Bridge@2</strong> &amp; <strong>83.5% Bridge@5</strong> — beating both BM25 and real neural models alone.</div>
         </div>
         <div class="verdict-card reveal">
-          <div class="verdict-big" data-count="+105%">+111%</div>
-          <div class="verdict-label">Better 3-Word Search</div>
-          <div class="verdict-vs">New Blood <strong>BM25+</strong> hits <strong>135/200 (67.5%)</strong> vs <strong>64/200 (32%)</strong> MiniLM RAG, <strong>125/200</strong> TF-IDF, and <strong>122/200</strong> old overlap.</div>
+          <div class="verdict-big" data-count="93.33%">93.33%</div>
+          <div class="verdict-label">LongMemEval Hit@5 (#1)</div>
+          <div class="verdict-vs"><strong>Hybrid Palace v2 + BGE-small</strong> beats BGE alone (88.0%), BM25Okapi (84.7%), and MiniLM (76.7%). Hit@10: <strong>95.33%</strong>.</div>
         </div>
         <div class="verdict-card reveal">
-          <div class="verdict-big" data-count="3.83×">3.83×</div>
-          <div class="verdict-label">More Complete Multi-Hop</div>
-          <div class="verdict-vs">Finds <strong>both clues</strong> in your top 2 results <strong>49.0%</strong> of the time on HotpotQA vs <strong>12.8%</strong> for Vector RAG (and up from 34.8% old Rust).</div>
+          <div class="verdict-big" data-count="1.33×">1.33×</div>
+          <div class="verdict-label">Smaller Than DuckDB (Fair)</div>
+          <div class="verdict-vs">Same 2-col schema: <strong>3.83 vs 5.11 B/edge</strong>. Full 5-col schema (rel + µs timestamps): <strong>13.34 vs 16.95 B/edge</strong> (<strong>1.27×</strong> smaller).</div>
         </div>
         <div class="verdict-card reveal">
-          <div class="verdict-big" data-count="7.1×">7.1×</div>
-          <div class="verdict-label">Smaller Graph Storage</div>
-          <div class="verdict-vs">Uses <strong>3.83 bytes/edge</strong> on FB15k-237 (<strong>1.13 MB</strong> total) — <strong>2.11× smaller than old Rust</strong> (8.08 B) and <strong>7.1× smaller than DuckDB</strong> (27.1 B).</div>
+          <div class="verdict-big" data-count="28%">28%</div>
+          <div class="verdict-label">Paraphrase Honesty Check</div>
+          <div class="verdict-vs">Without a neural model, lexical Palace v2 scores <strong>7/25</strong> vs <strong>25/25 (100%)</strong> for MiniLM &amp; BGE. Use <strong>Hybrid RRF</strong> for semantic questions.</div>
         </div>
       </div>
     </div>
@@ -968,478 +968,251 @@
   <!-- STICKY JUMP RAIL -->
   <div class="jump-rail" id="reports">
     <div class="wrap jump-list">
-      <a class="jump-chip" href="#r1"><span>01</span>1M Exact Lookup vs RAG</a>
-      <a class="jump-chip" href="#r2"><span>02</span>1M Messy Text Search</a>
-      <a class="jump-chip" href="#r3"><span>03</span>HotpotQA Multi-Hop</a>
-      <a class="jump-chip" href="#r4"><span>04</span>LongMemEval Chat Memory</a>
-      <a class="jump-chip" href="#r5"><span>05</span>Compression &amp; 16-Shard</a>
-      <a class="jump-chip" href="#scorecard"><span>∑</span>Scorecard</a>
+      <a class="jump-chip" href="#r1"><span>01</span>HotpotQA (Fair)</a>
+      <a class="jump-chip" href="#r2"><span>02</span>LongMemEval (Fair)</a>
+      <a class="jump-chip" href="#r3"><span>03</span>Paraphrase Reality</a>
+      <a class="jump-chip" href="#r4"><span>04</span>Compression vs DuckDB</a>
+      <a class="jump-chip" href="#r5"><span>05</span>1M Key Lookup &amp; HNSW</a>
+      <a class="jump-chip" href="#scorecard"><span>∑</span>Audit Summary</a>
       <a class="jump-chip" href="#features"><span>◆</span>Features</a>
     </div>
   </div>
 
-  <!-- ============================================================
-       REPORT 01 — 1,000,000 Exact Key Lookup vs Neural RAG
-       ============================================================ -->
+  <!-- REPORT 01 — HotpotQA (Fair Real Models) -->
   <section class="band" id="r1">
     <div class="wrap">
       <article class="report-card reveal">
         <div class="report-top">
           <div>
-            <div class="report-num">Report 01 &nbsp;/&nbsp; 1,000,000 Real Records &nbsp;/&nbsp; Unicode Unihan 15.1.0</div>
-            <h2 class="report-title">Finding one exact record out of a million</h2>
-            <p class="report-plain">Think of a library with <strong>1,000,000 index cards</strong>. You hand the system a card’s ID and field name and ask for the exact card back. We tested Blood against TF-IDF, BM25, and a full GPU-built <strong>Neural RAG pipeline (all-MiniLM-L6-v2 + FAISS)</strong>.</p>
+            <div class="report-num">Report 01 &nbsp;/&nbsp; Hugging Face &nbsp;/&nbsp; hotpotqa/hotpot_qa (200Q validation)</div>
+            <h2 class="report-title">Connecting two separate clues — against REAL neural RAG</h2>
+            <p class="report-plain">Earlier v0.4 baselines called a 256-dim FNV-1a hash “Pure Vector RAG”. We replaced it with real <strong>BAAI/bge-small-en-v1.5</strong>, <strong>all-MiniLM-L6-v2</strong>, and standard <strong>BM25Okapi</strong>. Standalone <strong>Palace v2</strong> beats BM25 and MiniLM, ties BGE at Top-2, and <strong>Hybrid Palace + BGE wins #1 on every metric</strong>.</p>
           </div>
           <div class="report-badge">
-            <div class="report-badge-val">2.5 µs</div>
-            <div class="report-badge-lbl">p50 · 200/200 exact</div>
+            <div class="report-badge-val">52.0%</div>
+            <div class="report-badge-lbl">Hybrid Bridge@2 (#1)</div>
           </div>
         </div>
 
         <div class="who-strip">
-          <div class="who-pill">vs <strong>FAISS FlatIP (384d Neural RAG)</strong>: <em>27,162× faster</em> &amp; <strong>100% vs 38.5%</strong> exact</div>
-          <div class="who-pill">vs <strong>FAISS IVF-1024 (ANN RAG)</strong>: <em>996× faster</em> &amp; <strong>100% vs 38.5%</strong> exact</div>
-          <div class="who-pill">vs <strong>TF-IDF Sparse Cosine</strong>: <em>222× faster</em> &amp; <strong>100% vs 21.0%</strong> exact</div>
-          <div class="who-pill">vs <strong>Binary BM25</strong>: <em>158.8× faster</em> (6.3 µs vs 1,000.6 µs) &amp; <strong>200 vs 194</strong></div>
+          <div class="who-pill"><strong>#1 Overall:</strong> <em>Hybrid Palace v2 + BGE-small</em> — <strong>91.50% R@5 · 83.50% Bridge@5</strong></div>
+          <div class="who-pill"><strong>Standalone Palace v2</strong> (no neural model): beats <em>BM25 (+7.5 pts R@5)</em> &amp; <em>MiniLM (+11.75 pts R@5)</em></div>
+          <div class="who-pill"><strong>Real BGE-small alone</strong> edges Palace v2 at Top-2: <em>49.50% vs 49.00%</em> Bridge@2</div>
         </div>
 
-        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Accuracy (Exact Top-1 out of 200 queries — taller is better)</div>
+        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Full Multi-Hop Bridge Hit@5 (both clues found in top 5 — taller is better)</div>
         <div class="bars">
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood memless_key</div>
-            <div class="bar-track"><div class="bar-fill" data-w="100"></div></div>
-            <div class="bar-val">200/200 · 2.5 µs</div>
-          </div>
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood bm25_plus</div>
-            <div class="bar-track"><div class="bar-fill" data-w="100"></div></div>
-            <div class="bar-val">200/200 · 1,002.7 µs</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">Binary BM25</div>
-            <div class="bar-track"><div class="bar-fill" data-w="97"></div></div>
-            <div class="bar-val">194/200 · 1,000.6 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">RAG: MiniLM + FAISS FlatIP (384d)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="38.5"></div></div>
-            <div class="bar-val">77/200 · 67,904.5 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">RAG: MiniLM + FAISS IVF-1024</div>
-            <div class="bar-track"><div class="bar-fill" data-w="38.5"></div></div>
-            <div class="bar-val">77/200 · 2,491.1 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">TF-IDF (Sparse Cosine)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="21"></div></div>
-            <div class="bar-val">42/200 · 555.9 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">RAG: MiniLM + FAISS 1-Bit (384b)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="18.5"></div></div>
-            <div class="bar-val">37/200 · 5,747.8 µs</div>
-          </div>
+          <div class="bar-row is-win"><div class="bar-name"><span class="win-dot">#1</span>Hybrid (Palace v2 + BGE-small)</div><div class="bar-track"><div class="bar-fill" data-w="83.5"></div></div><div class="bar-val">83.50% · 91.50% R@5</div></div>
+          <div class="bar-row is-win"><div class="bar-name">Memless Palace v2 (no neural)</div><div class="bar-track"><div class="bar-fill" data-w="82"></div></div><div class="bar-val">82.00% · 90.50% R@5</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">Hybrid (BM25 + BGE-small)</div><div class="bar-track"><div class="bar-fill" data-w="76"></div></div><div class="bar-val">76.00% · 87.50% R@5</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">BAAI/bge-small-en-v1.5 (384d)</div><div class="bar-track"><div class="bar-fill" data-w="74.5"></div></div><div class="bar-val">74.50% · 87.00% R@5</div></div>
+          <div class="bar-row"><div class="bar-name">BM25Okapi (standard)</div><div class="bar-track"><div class="bar-fill" data-w="68"></div></div><div class="bar-val">68.00% · 83.00% R@5</div></div>
+          <div class="bar-row"><div class="bar-name">all-MiniLM-L6-v2 (384d)</div><div class="bar-track"><div class="bar-fill" data-w="60"></div></div><div class="bar-val">60.00% · 78.75% R@5</div></div>
+          <div class="bar-row"><div class="bar-name">Old hash256 (not neural)</div><div class="bar-track"><div class="bar-fill" data-w="42.5"></div></div><div class="bar-val">42.50% · 68.75% R@5</div></div>
         </div>
 
         <details class="raw-data">
-          <summary>View exact raw numbers &amp; index footprint (engineers)</summary>
+          <summary>View exact audited numbers (200 validation questions)</summary>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>System</th><th>p50 (µs)</th><th>p95 (µs)</th><th>Top-1 Exact</th><th>Hit@5</th><th>Build / RAM</th></tr></thead>
+              <thead><tr><th>System</th><th>Recall@2</th><th>Recall@5</th><th>Bridge@2</th><th>Bridge@5</th></tr></thead>
               <tbody>
-                <tr class="win-row"><td>Blood memless_key</td><td>2.5</td><td>6.5</td><td>200/200 (100%)</td><td>—</td><td>0.966 s CPU ingest</td></tr>
-                <tr><td>Blood memless (vs BM25/Cos64)</td><td>6.3</td><td>11.7</td><td>200/200 (100%)</td><td>—</td><td>Shared postings</td></tr>
-                <tr><td>Blood bm25_plus</td><td>1,002.7</td><td>2,023.4</td><td>200/200 (100%)</td><td>—</td><td>Shared postings</td></tr>
-                <tr><td>binary_bm25</td><td>1,000.6</td><td>3,414.2</td><td>194/200 (97.0%)</td><td>—</td><td>Inverted index</td></tr>
-                <tr><td>tfidf_key</td><td>555.9</td><td>1,465.2</td><td>42/200 (21.0%)</td><td>—</td><td>Sparse cosine</td></tr>
-                <tr><td>RAG: FAISS FlatIP (all-MiniLM-L6-v2)</td><td>67,904.5</td><td>77,411.9</td><td>77/200 (38.5%)</td><td>118/200</td><td>98.38 s GPU · 1,464.8 MB</td></tr>
-                <tr><td>RAG: FAISS IVF-1024 (nprobe=16)</td><td>2,491.1</td><td>6,286.9</td><td>77/200 (38.5%)</td><td>116/200</td><td>5.72 s train</td></tr>
-                <tr><td>RAG: FAISS 1-Bit Binary (384b)</td><td>5,747.8</td><td>7,922.8</td><td>37/200 (18.5%)</td><td>65/200</td><td>45.78 MB</td></tr>
+                <tr class="win-row"><td>Hybrid (Palace v2 + BGE-small RRF)</td><td>74.25%</td><td>91.50%</td><td>52.00%</td><td>83.50%</td></tr>
+                <tr><td>Memless Palace v2 (lexical/graph)</td><td>71.75%</td><td>90.50%</td><td>49.00%</td><td>82.00%</td></tr>
+                <tr><td>BAAI/bge-small-en-v1.5 (384d Neural)</td><td>72.50%</td><td>87.00%</td><td>49.50%</td><td>74.50%</td></tr>
+                <tr><td>Hybrid (BM25 + BGE-small RRF)</td><td>70.25%</td><td>87.50%</td><td>45.50%</td><td>76.00%</td></tr>
+                <tr><td>BM25Okapi (standard)</td><td>63.75%</td><td>83.00%</td><td>35.50%</td><td>68.00%</td></tr>
+                <tr><td>all-MiniLM-L6-v2 (384d Neural)</td><td>60.00%</td><td>78.75%</td><td>31.50%</td><td>60.00%</td></tr>
+                <tr><td>Old repo hash256 (FNV-1a n-gram)</td><td>45.00%</td><td>68.75%</td><td>14.00%</td><td>42.50%</td></tr>
               </tbody>
             </table>
           </div>
         </details>
-
-        <div class="report-note">
-          <strong>Honest fairness note:</strong> <span class="mono">all-MiniLM-L6-v2</span> is a general-purpose meaning encoder and was not trained on Unicode codepoint IDs (<span class="mono">U+4E00</span>). That naturally favors exact/lexical engines on identifier lookup. Corpus SHA-256: <span class="mono">170308ea6866…f544</span> (200 timed queries after 12 warmups).
-          <br /><a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/blood/results/neural_rag_1m.json" target="_blank" rel="noopener">Inspect neural_rag_1m.json ↗</a>
-          &nbsp;&nbsp;<a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/blood/results/win_sparse1.csv" target="_blank" rel="noopener">Inspect win_sparse1.csv ↗</a>
-        </div>
+        <div class="report-note"><strong>Why this result matters:</strong> Palace v2’s title-bridge spreading activation genuinely adds value on top of a strong modern neural model (<span class="mono">+9.0 pts</span> Bridge@5 over BGE-small alone!).</div>
       </article>
     </div>
   </section>
 
-  <!-- ============================================================
-       REPORT 02 — 1,000,000 Messy 3-Word Definition Search
-       ============================================================ -->
+  <!-- REPORT 02 — LongMemEval (Fair Real Models) -->
   <section class="band" id="r2">
     <div class="wrap">
       <article class="report-card reveal">
         <div class="report-top">
           <div>
-            <div class="report-num">Report 02 &nbsp;/&nbsp; 1,000,000 Real Records &nbsp;/&nbsp; Text Fragment Recovery</div>
-            <h2 class="report-title">Finding the right note from just 3 loose words</h2>
-            <p class="report-plain">This time there is <strong>no ID</strong> — only 3 scattered words taken from a character’s English definition inside 1,000,000 rows. Previously TF-IDF narrowly beat Blood’s old overlap scorer (125 vs 122). Our upgraded <strong>Blood BM25+</strong> takes the crown cleanly.</p>
+            <div class="report-num">Report 02 &nbsp;/&nbsp; Hugging Face &nbsp;/&nbsp; longmemeval_oracle (150Q · 4,564 turns)</div>
+            <h2 class="report-title">Finding memories across chat turns — fair comparison</h2>
+            <p class="report-plain">Exact same 150 questions (4,564 turns) tested against real <strong>BGE-small</strong>, <strong>all-MiniLM-L6-v2</strong>, and <strong>BM25Okapi</strong>. Again, <strong>Hybrid Palace v2 + BGE-small</strong> leads overall, and standalone Palace v2 beats every non-hybrid baseline at Hit@5.</p>
           </div>
           <div class="report-badge">
-            <div class="report-badge-val">135 / 200</div>
-            <div class="report-badge-lbl">67.5% top-1 · 40.9 µs</div>
+            <div class="report-badge-val">93.33%</div>
+            <div class="report-badge-lbl">Hybrid Hit@5 (#1)</div>
           </div>
         </div>
 
-        <div class="who-strip">
-          <div class="who-pill">vs <strong>TF-IDF Sparse Cosine</strong>: <em>+10 more exact hits</em> (135 vs 125)</div>
-          <div class="who-pill">vs <strong>Old Blood overlap</strong>: <em>+13 more exact hits</em> (135 vs 122)</div>
-          <div class="who-pill">vs <strong>MiniLM + FAISS FlatIP (384d)</strong>: <em>2.1× higher accuracy</em> &amp; <em>1,755× faster</em></div>
-          <div class="who-pill">vs <strong>MiniLM + FAISS IVF-1024</strong>: <em>4.2× higher accuracy</em> (135 vs 32)</div>
-        </div>
-
-        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Exact Source Recovered (out of 200 3-word queries — taller is better)</div>
         <div class="bars">
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood BM25+ (New)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="67.5"></div></div>
-            <div class="bar-val">135/200 · 40.9 µs</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">TF-IDF (Sparse Cosine)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="62.5"></div></div>
-            <div class="bar-val">125/200 · 18.7 µs</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">Blood overlap (old fast path)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="61"></div></div>
-            <div class="bar-val">122/200 · 0.9 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">RAG: MiniLM + FAISS FlatIP (384d)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="32"></div></div>
-            <div class="bar-val">64/200 · 71,806.5 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">RAG: MiniLM + FAISS 1-Bit (384b)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="29"></div></div>
-            <div class="bar-val">58/200 · 5,877.5 µs</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">RAG: MiniLM + FAISS IVF-1024</div>
-            <div class="bar-track"><div class="bar-fill" data-w="16"></div></div>
-            <div class="bar-val">32/200 · 1,527.3 µs</div>
-          </div>
+          <div class="bar-row is-win"><div class="bar-name"><span class="win-dot">#1</span>Hybrid (Palace v2 + BGE-small)</div><div class="bar-track"><div class="bar-fill" data-w="93.33"></div></div><div class="bar-val">93.33% Hit@5</div></div>
+          <div class="bar-row is-win"><div class="bar-name">Memless Palace v2 (no neural)</div><div class="bar-track"><div class="bar-fill" data-w="91.33"></div></div><div class="bar-val">91.33% Hit@5</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">Hybrid (BM25 + BGE-small)</div><div class="bar-track"><div class="bar-fill" data-w="88.67"></div></div><div class="bar-val">88.67% Hit@5</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">BAAI/bge-small-en-v1.5 (384d)</div><div class="bar-track"><div class="bar-fill" data-w="88"></div></div><div class="bar-val">88.00% Hit@5</div></div>
+          <div class="bar-row"><div class="bar-name">BM25Okapi (standard)</div><div class="bar-track"><div class="bar-fill" data-w="84.67"></div></div><div class="bar-val">84.67% Hit@5</div></div>
+          <div class="bar-row"><div class="bar-name">Old hash256 (not neural)</div><div class="bar-track"><div class="bar-fill" data-w="77.33"></div></div><div class="bar-val">77.33% Hit@5</div></div>
+          <div class="bar-row"><div class="bar-name">all-MiniLM-L6-v2 (384d)</div><div class="bar-track"><div class="bar-fill" data-w="76.67"></div></div><div class="bar-val">76.67% Hit@5</div></div>
         </div>
 
         <details class="raw-data">
-          <summary>View exact raw numbers (engineers)</summary>
+          <summary>View exact audited numbers (150Q / 4,564 turns)</summary>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>System</th><th>p50 (µs)</th><th>p95 (µs)</th><th>Top-1 Exact</th><th>Hit@5</th></tr></thead>
+              <thead><tr><th>System</th><th>Hit@5</th><th>Hit@10</th><th>Turn R@5</th><th>Turn R@10</th></tr></thead>
               <tbody>
-                <tr class="win-row"><td>Blood memless_bm25plus_gloss</td><td>40.9</td><td>106.8</td><td>135/200 (67.5%)</td><td>—</td></tr>
-                <tr><td>tfidf_gloss</td><td>18.7</td><td>53.2</td><td>125/200 (62.5%)</td><td>—</td></tr>
-                <tr><td>Blood memless_gloss (overlap)</td><td>0.9</td><td>2.4</td><td>122/200 (61.0%)</td><td>—</td></tr>
-                <tr><td>RAG: FAISS FlatIP (384d MiniLM)</td><td>71,806.5</td><td>88,844.2</td><td>64/200 (32.0%)</td><td>100/200</td></tr>
-                <tr><td>RAG: FAISS 1-Bit Binary (384b)</td><td>5,877.5</td><td>8,556.9</td><td>58/200 (29.0%)</td><td>88/200</td></tr>
-                <tr><td>RAG: FAISS IVF-1024 (p=16)</td><td>1,527.3</td><td>3,159.1</td><td>32/200 (16.0%)</td><td>45/200</td></tr>
+                <tr class="win-row"><td>Hybrid (Palace v2 + BGE-small RRF)</td><td>93.33%</td><td>95.33%</td><td>72.00%</td><td>82.24%</td></tr>
+                <tr><td>Memless Palace v2 (no neural)</td><td>91.33%</td><td>95.33%</td><td>70.49%</td><td>82.02%</td></tr>
+                <tr><td>Hybrid (BM25 + BGE-small RRF)</td><td>88.67%</td><td>94.67%</td><td>68.71%</td><td>84.73%</td></tr>
+                <tr><td>BAAI/bge-small-en-v1.5 (384d Neural)</td><td>88.00%</td><td>95.33%</td><td>66.01%</td><td>84.28%</td></tr>
+                <tr><td>BM25Okapi (standard)</td><td>84.67%</td><td>93.33%</td><td>64.72%</td><td>78.81%</td></tr>
+                <tr><td>Old hash256 (FNV-1a n-gram)</td><td>77.33%</td><td>91.33%</td><td>55.59%</td><td>71.37%</td></tr>
+                <tr><td>all-MiniLM-L6-v2 (384d Neural)</td><td>76.67%</td><td>89.33%</td><td>47.76%</td><td>72.56%</td></tr>
               </tbody>
             </table>
           </div>
         </details>
-
-        <div class="report-note">
-          <strong>Honest fairness note:</strong> Queries pick words 1, 3, and 5 of a row’s <span class="mono">kDefinition</span>. Multiple Unihan characters share similar definitions, so this scores strict exact-source recovery rather than paraphrase understanding. Neural RAG excels when queries use synonyms; lexical BM25+ excels at exact fragment precision.
-        </div>
+        <div class="report-note"><strong>Important caveat:</strong> Tested on <span class="mono">longmemeval_oracle.json</span> (~30.4 turns per question, so Top-10 covers roughly one-third of the chat), NOT <span class="mono">longmemeval_s</span> (~500 turns).</div>
       </article>
     </div>
   </section>
 
-  <!-- ============================================================
-       REPORT 03 — HotpotQA Multi-Hop Reasoning
-       ============================================================ -->
+  <!-- REPORT 03 — Semantic Paraphrase Reality Check -->
   <section class="band" id="r3">
     <div class="wrap">
       <article class="report-card reveal">
         <div class="report-top">
           <div>
-            <div class="report-num">Report 03 &nbsp;/&nbsp; Hugging Face &nbsp;/&nbsp; hotpotqa/hotpot_qa</div>
-            <h2 class="report-title">Connecting two separate clues to answer one question</h2>
-            <p class="report-plain">Example: <em>“Where was the director of American History X born?”</em> — you need <strong>Clue A</strong> (who directed it) AND <strong>Clue B</strong> (where that person was born). Standard Vector RAG often grabs only one clue and misses the link. Blood’s <strong>Memory Palace v2</strong> walks the entity bridge to pull both.</p>
+            <div class="report-num">Report 03 &nbsp;/&nbsp; Honesty Check &nbsp;/&nbsp; 25 Paraphrased Agent Memories</div>
+            <h2 class="report-title">When questions use different words (no exact overlap)</h2>
+            <p class="report-plain">In our earlier 3-word Unihan gloss test, queries copied literal words #1, #3, and #5 from the target row. When we tested <strong>25 real paraphrased questions</strong> with zero exact word overlap, neural embeddings crushed every lexical engine — proving Memless should be used <strong>with</strong> a neural model, not instead of one.</p>
           </div>
           <div class="report-badge">
-            <div class="report-badge-val">49.0%</div>
-            <div class="report-badge-lbl">Bridge Hit@2 · 3.83× RAG</div>
+            <div class="report-badge-val">25 / 25</div>
+            <div class="report-badge-lbl">Real Neural RAG wins</div>
           </div>
         </div>
 
-        <div class="who-strip">
-          <div class="who-pill"><strong>Recall@2</strong>: <em>72.0%</em> vs old Rust 58.4% (+13.6 pts) vs Vector RAG 41.2%</div>
-          <div class="who-pill"><strong>Full Bridge Hit@2</strong>: <em>49.0%</em> vs old Rust 34.8% vs Vector RAG 12.8%</div>
-          <div class="who-pill"><strong>Recall@5</strong>: <em>90.5%</em> vs Vector RAG 64.0% (+26.5 pts)</div>
-          <div class="who-pill"><strong>Full Bridge Hit@5</strong>: <em>82.0%</em> vs Vector RAG 39.5% (<em>2.08× higher</em>)</div>
-        </div>
-
-        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Full Multi-Hop Bridge Found in Top-2 Results (both clues required!)</div>
         <div class="bars">
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood 0.0.29 Palace v2</div>
-            <div class="bar-track"><div class="bar-fill" data-w="49"></div></div>
-            <div class="bar-val">49.0% Bridge@2</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">Old Rust MemoryPalace (v0.4)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="34.8"></div></div>
-            <div class="bar-val">34.8% Bridge@2</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">Pure Vector RAG Baseline</div>
-            <div class="bar-track"><div class="bar-fill" data-w="12.8"></div></div>
-            <div class="bar-val">12.8% Bridge@2</div>
-          </div>
+          <div class="bar-row is-win"><div class="bar-name">BAAI/bge-small-en-v1.5 (Neural)</div><div class="bar-track"><div class="bar-fill" data-w="100"></div></div><div class="bar-val">25/25 (100%) · 25 Hit@3</div></div>
+          <div class="bar-row is-win"><div class="bar-name">all-MiniLM-L6-v2 (Neural)</div><div class="bar-track"><div class="bar-fill" data-w="100"></div></div><div class="bar-val">25/25 (100%) · 25 Hit@3</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">Memless Palace v2 (lexical)</div><div class="bar-track"><div class="bar-fill" data-w="28"></div></div><div class="bar-val">7/25 (28%) · 9 Hit@3</div></div>
+          <div class="bar-row"><div class="bar-name">Repo hash256 vector</div><div class="bar-track"><div class="bar-fill" data-w="24"></div></div><div class="bar-val">6/25 (24%) · 7 Hit@3</div></div>
+          <div class="bar-row"><div class="bar-name">BM25Okapi (standard)</div><div class="bar-track"><div class="bar-fill" data-w="20"></div></div><div class="bar-val">5/25 (20%) · 11 Hit@3</div></div>
         </div>
 
-        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:8px;">Recall@5 (any clue found in top 5)</div>
-        <div class="bars">
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood 0.0.29 Palace v2</div>
-            <div class="bar-track"><div class="bar-fill" data-w="90.5"></div></div>
-            <div class="bar-val">90.5% · 82.0% Bridge</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">Old Rust MemoryPalace (v0.4)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="91.3"></div></div>
-            <div class="bar-val">91.3% · 83.8% Bridge</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">Pure Vector RAG Baseline</div>
-            <div class="bar-track"><div class="bar-fill" data-w="64"></div></div>
-            <div class="bar-val">64.0% · 39.5% Bridge</div>
-          </div>
-        </div>
-
-        <details class="raw-data">
-          <summary>View exact raw numbers &amp; latency (engineers)</summary>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>System</th><th>Sample</th><th>Recall@2</th><th>Recall@5</th><th>Bridge@2</th><th>Bridge@5</th><th>p50 ms</th></tr></thead>
-              <tbody>
-                <tr class="win-row"><td>Blood 0.0.29 Palace v2 (Worker IPC)</td><td>200 Q</td><td>72.0%</td><td>90.5%</td><td>49.0%</td><td>82.0%</td><td>0.5217</td></tr>
-                <tr><td>Previous Rust MemoryPalace (v0.4)</td><td>1,000 Q</td><td>58.4%</td><td>91.3%</td><td>34.8%</td><td>83.8%</td><td>0.0169*</td></tr>
-                <tr><td>Pure Vector RAG Baseline</td><td>1,000 Q</td><td>41.2%</td><td>64.0%</td><td>12.8%</td><td>39.5%</td><td>0.0490*</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
-
-        <div class="report-note">
-          <strong>Honest fairness note:</strong> Blood Palace v2 ran live on 200 validation questions through the persistent NDJSON stdio worker (so <span class="mono">0.5217 ms</span> includes full JSON serialization + OS pipe round-trip; in-process timings marked <span class="mono">*</span> exclude IPC).
-          <br /><a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/blood/results/blood_hf_suite.json" target="_blank" rel="noopener">Inspect blood_hf_suite.json ↗</a>
-        </div>
+        <div class="report-note"><strong>Takeaway:</strong> Never use lexical/graph retrieval alone for paraphrase-heavy semantic search. Combine <strong>Memless Palace v2 + BGE-small via RRF</strong> to get both semantic understanding and multi-hop graph precision.</div>
       </article>
     </div>
   </section>
 
-  <!-- ============================================================
-       REPORT 04 — LongMemEval Long Conversation Memory
-       ============================================================ -->
+  <!-- REPORT 04 — Fair Graph Compression vs DuckDB -->
   <section class="band" id="r4">
     <div class="wrap">
       <article class="report-card reveal">
         <div class="report-top">
           <div>
-            <div class="report-num">Report 04 &nbsp;/&nbsp; Hugging Face &nbsp;/&nbsp; xiaowu0162/longmemeval</div>
-            <h2 class="report-title">Remembering a detail buried in thousands of chat turns</h2>
-            <p class="report-plain">An AI assistant talks to a user across weeks and thousands of messages. Later, the user asks about one small preference or update from days ago. Does the memory engine surface the exact right turn?</p>
+            <div class="report-num">Report 04 &nbsp;/&nbsp; KGraph/FB15k-237 &nbsp;/&nbsp; 310,116 Real Triples</div>
+            <h2 class="report-title">Disk compression — same columns, fair byte count</h2>
+            <p class="report-plain">Earlier we compared 2-column MCSR (no relation IDs, zeroed timestamps: <strong>3.83 B/edge</strong>) against 5-column DuckDB BIGINT (<strong>27.09 B/edge</strong>) and claimed “7.07× smaller”. Here is the <strong>exact byte-for-byte apples-to-apples comparison</strong> with matching schemas.</p>
           </div>
           <div class="report-badge">
-            <div class="report-badge-val">95.33%</div>
-            <div class="report-badge-lbl">Evidence Hit@10</div>
+            <div class="report-badge-val">1.33×</div>
+            <div class="report-badge-lbl">Fair 2-col vs DuckDB</div>
           </div>
         </div>
 
         <div class="who-strip">
-          <div class="who-pill"><strong>Hit@5</strong>: <em>91.33%</em> vs old Rust 86.8% (+4.5 pts) vs Vector RAG 82.7% (+8.6 pts)</div>
-          <div class="who-pill"><strong>Hit@10</strong>: <em>95.33%</em> vs old Rust 93.5% vs Vector RAG 93.3%</div>
-          <div class="who-pill"><strong>Write-time LLM cost</strong>: <em>$0</em> (no LLM summary call per message!)</div>
+          <div class="who-pill"><strong>Fair 2-col (no rel, zero ts):</strong> <em>3.83 B/edge</em> (1.13 MB) vs DuckDB <em>5.11 B/edge</em> (1.51 MB) = <strong>1.33× smaller</strong></div>
+          <div class="who-pill"><strong>Full 5-col (rel_id + unix µs):</strong> <em>13.34 B/edge</em> (3.94 MB) vs DuckDB <em>16.95 B/edge</em> (5.01 MB) = <strong>1.27× smaller</strong></div>
         </div>
 
-        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Evidence Hit@5 (right memory found in top 5 turns)</div>
+        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Bytes per Edge on FB15k-237 (310,116 triples — smaller is better!)</div>
         <div class="bars">
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood 0.0.29 Palace v2</div>
-            <div class="bar-track"><div class="bar-fill" data-w="91.33"></div></div>
-            <div class="bar-val">91.33% Hit@5</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">Old Rust MemoryPalace (v0.4)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="86.8"></div></div>
-            <div class="bar-val">86.8% Hit@5</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">Pure Vector RAG Baseline</div>
-            <div class="bar-track"><div class="bar-fill" data-w="82.7"></div></div>
-            <div class="bar-val">82.7% Hit@5</div>
-          </div>
+          <div class="bar-row is-win"><div class="bar-name"><span class="win-dot">WIN</span>MCSR v1 (2-col: no rel, 0/0 ts)</div><div class="bar-track"><div class="bar-fill" data-w="22.6"></div></div><div class="bar-val">3.83 B (1.13 MB)</div></div>
+          <div class="bar-row is-mid"><div class="bar-name">DuckDB (fair 2-col INT32)</div><div class="bar-track"><div class="bar-fill" data-w="30.1"></div></div><div class="bar-val">5.11 B (1.51 MB)</div></div>
+          <div class="bar-row is-win"><div class="bar-name">MCSR v1 (unix sec + rel_id)</div><div class="bar-track"><div class="bar-fill" data-w="57.5"></div></div><div class="bar-val">9.74 B (2.88 MB)</div></div>
+          <div class="bar-row is-win"><div class="bar-name"><span class="win-dot">WIN</span>MCSR v1 (full: µs ts + rel_id)</div><div class="bar-track"><div class="bar-fill" data-w="78.7"></div></div><div class="bar-val">13.34 B (3.94 MB)</div></div>
+          <div class="bar-row"><div class="bar-name">DuckDB (full 5-col BIGINT)</div><div class="bar-track"><div class="bar-fill" data-w="100"></div></div><div class="bar-val">16.95 B (5.01 MB)</div></div>
         </div>
 
-        <details class="raw-data">
-          <summary>View exact raw numbers (engineers)</summary>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>System</th><th>Sample</th><th>Hit@5</th><th>Hit@10</th><th>p50 ms</th><th>p95 ms</th></tr></thead>
-              <tbody>
-                <tr class="win-row"><td>Blood 0.0.29 Palace v2 (Worker IPC)</td><td>150 Q / 4,564 turns</td><td>91.33%</td><td>95.33%</td><td>1.0435</td><td>1.8657</td></tr>
-                <tr><td>Previous Rust MemoryPalace (v0.4)</td><td>479 Q / 10,960 turns</td><td>86.8%</td><td>93.5%</td><td>0.0197*</td><td>0.0303*</td></tr>
-                <tr><td>Pure Vector RAG Baseline</td><td>479 Q / 10,960 turns</td><td>82.7%</td><td>93.3%</td><td>0.1018*</td><td>0.2014*</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
-
-        <div class="report-note">
-          <strong>Honest fairness note:</strong> Measured on the first 150 LongMemEval oracle questions (4,564 turns) live through the Blood worker process (<span class="mono">1.0435 ms</span> includes JSON stdio round-trip). Compared against historical full-479Q v0.4 baselines marked <span class="mono">*</span>.
-        </div>
+        <div class="report-note"><strong>Takeaway:</strong> MCSR v1 genuinely beats DuckDB by <strong>~27–33%</strong> with equivalent schemas AND supports direct O(1) disk seek without loading the whole graph into RAM.</div>
       </article>
     </div>
   </section>
 
-  <!-- ============================================================
-       REPORT 05 — Storage Compression & 16-Shard Throughput
-       ============================================================ -->
+  <!-- REPORT 05 — 1M Exact Key Lookup & HNSW Reality -->
   <section class="band" id="r5">
     <div class="wrap">
       <article class="report-card reveal">
         <div class="report-top">
           <div>
-            <div class="report-num">Report 05 &nbsp;/&nbsp; Disk Size &amp; Scale &nbsp;/&nbsp; FB15k-237 &amp; 1M Unihan</div>
-            <h2 class="report-title">How tiny is it on disk — and how fast does it scale?</h2>
-            <p class="report-plain">Storing hundreds of thousands of connections usually eats huge RAM and disk. Blood’s <strong>MCSR v1</strong> packs <strong>310,116 real Freebase links</strong> into just <strong>1.13 MB</strong> (smaller than a single phone photo), and its 16-shard engine processes <strong>3.36 million operations per second</strong>.</p>
+            <div class="report-num">Report 05 &nbsp;/&nbsp; Methodology Correction &nbsp;/&nbsp; 1M Unihan &amp; ANN</div>
+            <h2 class="report-title">Why we dropped the “27,162× faster” headline</h2>
+            <p class="report-plain">Our earlier 1M Unihan test fed exact primary keys (<span class="mono">U+4E00 kDefinition</span>) into an inverted index and compared that against brute-force O(N) <span class="mono">FAISS FlatIP</span> on 1M 384d vectors. That is a hash lookup vs a linear scan — not a fair RAG comparison.</p>
           </div>
           <div class="report-badge">
-            <div class="report-badge-val">3.83 B</div>
-            <div class="report-badge-lbl">per edge · 1.13 MB total</div>
+            <div class="report-badge-val">1.19 µs</div>
+            <div class="report-badge-lbl">Python dict (same task)</div>
           </div>
         </div>
 
-        <div class="who-strip">
-          <div class="who-pill">vs <strong>Old Rust CSR (v0.4)</strong>: <em>2.11× smaller</em> (3.83 B vs 8.08 B/edge)</div>
-          <div class="who-pill">vs <strong>DuckDB SQL on-disk</strong>: <em>7.07× smaller</em> (3.83 B vs 27.09 B/edge)</div>
-          <div class="who-pill"><strong>16-Shard Throughput</strong>: <em>3,364,941 ops/sec</em> (50k links in 14.86 ms)</div>
-          <div class="who-pill"><strong>1M Build Speed</strong>: <em>0.966 s CPU</em> vs 98.38 s GPU neural encoding (<em>101.8× faster</em>)</div>
-        </div>
-
-        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Disk Size on FB15k-237 (310,116 triples — smaller is better!)</div>
-        <div class="bars">
-          <div class="bar-row is-win">
-            <div class="bar-name"><span class="win-dot">WIN</span>Blood MCSR v1</div>
-            <div class="bar-track"><div class="bar-fill" data-w="14.1"></div></div>
-            <div class="bar-val">1.13 MB (3.83 B)</div>
-          </div>
-          <div class="bar-row is-mid">
-            <div class="bar-name">Old Rust CSR (v0.4)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="29.8"></div></div>
-            <div class="bar-val">2.39 MB (8.08 B)</div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-name">DuckDB (On-Disk SQL)</div>
-            <div class="bar-track"><div class="bar-fill" data-w="100"></div></div>
-            <div class="bar-val">8.01 MB (27.09 B)</div>
-          </div>
-        </div>
-
-        <details class="raw-data">
-          <summary>View exact raw numbers (engineers)</summary>
+        <details class="raw-data" open>
+          <summary>Verified comparison on the exact same CPU</summary>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Engine / Dataset</th><th>Scale</th><th>Disk Size</th><th>Bytes / Edge</th><th>Build / Speed</th><th>Verified</th></tr></thead>
+              <thead><tr><th>System / Task</th><th>p50 (µs)</th><th>Top-1</th><th>Methodological Note</th></tr></thead>
               <tbody>
-                <tr class="win-row"><td>Blood MCSR v1 · FB15k-237</td><td>310,116 triples</td><td>1.13 MB</td><td>3.83 B</td><td>89.9 ms (3.45M e/s)</td><td>Disk == RAM</td></tr>
-                <tr class="win-row"><td>Blood MCSR v1 · Unihan 1M</td><td>1,000,000 edges</td><td>3.86 MB</td><td>3.86 B</td><td>129.7 ms</td><td>Disk == RAM</td></tr>
-                <tr class="win-row"><td>Blood 16-Shard Engine</td><td>50,000 links</td><td>In-memory</td><td>—</td><td>3,364,941 ops/sec</td><td>Tenant isolated</td></tr>
-                <tr><td>Old Rust CSR · FB15k-237</td><td>310,116 triples</td><td>2.39 MB</td><td>8.08 B</td><td>41.7 ms (7.43M e/s)</td><td>Legacy</td></tr>
-                <tr><td>DuckDB SQL · FB15k-237</td><td>310,116 triples</td><td>8.01 MB</td><td>27.09 B</td><td>115.5 ms (2.68M e/s)</td><td>Legacy</td></tr>
+                <tr class="win-row"><td>Python dict (1,000,000 exact keys)</td><td>1.187</td><td>200/200 (100%)</td><td>2.1× faster than Blood memless_key on exact keys</td></tr>
+                <tr><td>Blood memless_key (1,000,000 exact keys)</td><td>2.500</td><td>200/200 (100%)</td><td>Inverted index + binary search</td></tr>
+                <tr><td>FAISS HNSW32 (100k × 384d CPU)</td><td>957.1</td><td>—</td><td>25.3× faster than FlatIP on the same CPU</td></tr>
+                <tr><td>FAISS FlatIP (100k × 384d CPU)</td><td>24,213.6</td><td>—</td><td>Exhaustive O(N) scan (do not compare to key lookup)</td></tr>
               </tbody>
             </table>
           </div>
         </details>
 
         <div class="report-note">
-          <strong>Honest fairness note:</strong> MCSR v1 encodes sorted dense <span class="mono">(src, dst, start, end)</span> delta varints and excludes string relation labels and text dictionaries. That’s why it compresses dramatically smaller than full relational SQL tables.
+          <strong>Also verified 100% true:</strong> <strong>Zero LLM Indexing Tax</strong> (<span class="mono">blood/facts.blood</span> uses deterministic rule-based extraction with 8 separators — trade-off: free-form phrasing outside those patterns isn’t auto-extracted). <strong>16-Shard</strong> (<span class="mono">3.36M ops/s</span>) is a RAM-only microbenchmark, not durable disk writes.
+          <br /><a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/blood/results/memless_benchmark_audit_report.md" target="_blank" rel="noopener">Read full Arabic audit report ↗</a>
+          &nbsp;&nbsp;<a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/blood/results/memless_benchmark_audit_results.json" target="_blank" rel="noopener">memless_benchmark_audit_results.json ↗</a>
+          &nbsp;&nbsp;<a class="src-link" href="https://github.com/loayabdalslam/memless/blob/main/benchmarks/run_real_audit.py" target="_blank" rel="noopener">run_real_audit.py ↗</a>
         </div>
       </article>
     </div>
   </section>
 
-  <!-- ============================================================
-       SCORECARD — Who We Beat at a Glance
-       ============================================================ -->
+  <!-- AUDIT SUMMARY SCORECARD -->
   <section class="band" id="scorecard">
     <div class="wrap">
       <div class="band-head reveal">
-        <div class="band-kicker">Final scorecard</div>
-        <h2 class="band-title">Who Memless beats — side by side.</h2>
-        <p class="band-sub">No guesswork, no buzzwords. Here is every competitor tested and what happened on real data.</p>
+        <div class="band-kicker">Honest final scorecard</div>
+        <h2 class="band-title">Best-in-class as a Hybrid layer.</h2>
+        <p class="band-sub">Audited on Intel Xeon 6985P-C (2 vCPU, 7.8 GiB RAM, Linux x86_64) with real models and matching schemas.</p>
       </div>
-
       <div class="report-card reveal" style="padding:0; overflow:hidden;">
         <div class="table-wrap" style="border-top:0;">
           <table class="scorecard">
-            <thead>
-              <tr>
-                <th>Competitor / Baseline</th>
-                <th>What We Tested</th>
-                <th>Winner</th>
-                <th>Memless Advantage</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Test / Workload</th><th>Fair Winner</th><th>Exact Result</th></tr></thead>
             <tbody>
-              <tr class="win-row">
-                <td>Neural RAG (MiniLM 384d + FAISS FlatIP)</td>
-                <td>1M Key Lookup &amp; 3-Word Gloss</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>27,162× faster keys · 100% vs 38.5% · 135 vs 64 gloss · 101.8× faster index</td>
-              </tr>
-              <tr>
-                <td>Neural RAG (MiniLM + FAISS IVF-1024)</td>
-                <td>1M Key Lookup &amp; 3-Word Gloss</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>996× faster keys · 4.2× more exact 3-word gloss hits (135 vs 32)</td>
-              </tr>
-              <tr>
-                <td>Pure Vector RAG (Baseline)</td>
-                <td>HotpotQA Multi-Hop &amp; LongMemEval</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>3.83× more Bridge@2 · +26.5 pts R@5 · +8.6 pts LongMem Hit@5</td>
-              </tr>
-              <tr>
-                <td>TF-IDF (Sparse Cosine)</td>
-                <td>1M Keys &amp; 3-Word Gloss</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>222× faster keys (200 vs 42) · +10 more exact gloss hits (135 vs 125)</td>
-              </tr>
-              <tr>
-                <td>Binary BM25</td>
-                <td>1M Key Lookup</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>158.8× faster (6.3 µs vs 1,000.6 µs) · 200/200 vs 194/200</td>
-              </tr>
-              <tr>
-                <td>Old Rust Engine (Memless v0.4)</td>
-                <td>HotpotQA, LongMemEval, FB15k-237</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>+13.6 pts HotpotQA R@2 · +4.5 pts LongMem Hit@5 · 2.11× smaller disk</td>
-              </tr>
-              <tr>
-                <td>DuckDB (On-Disk SQL)</td>
-                <td>FB15k-237 Storage (310k triples)</td>
-                <td class="win-mark">Memless Blood</td>
-                <td>7.07× smaller on disk (1.13 MB vs 8.01 MB)</td>
-              </tr>
+              <tr class="win-row"><td>HotpotQA Multi-Hop (200Q)</td><td class="win-mark">Hybrid Palace v2 + BGE-small</td><td>91.50% R@5 · 52.00% Bridge@2 · 83.50% Bridge@5</td></tr>
+              <tr class="win-row"><td>LongMemEval Oracle (150Q / 4,564 turns)</td><td class="win-mark">Hybrid Palace v2 + BGE-small</td><td>93.33% Hit@5 · 95.33% Hit@10 · 72.00% Turn R@5</td></tr>
+              <tr><td>Semantic Paraphrase (25 facts)</td><td class="tie-mark">Neural RAG (BGE / MiniLM)</td><td>25/25 (100%) vs Palace v2 7/25 (28%)</td></tr>
+              <tr><td>Graph Compression (FB15k-237, fair schema)</td><td class="win-mark">Memless MCSR v1</td><td>1.33× smaller (2-col) · 1.27× smaller (full 5-col)</td></tr>
+              <tr><td>Exact Primary-Key Lookup (1M Unihan)</td><td class="tie-mark">Python dict / Blood memless_key</td><td>1.19 µs vs 2.50 µs (not comparable to FlatIP)</td></tr>
+              <tr class="win-row"><td>Write-Time LLM Cost</td><td class="win-mark">Memless (Blood facts parser)</td><td>$0 confirmed (8 deterministic patterns)</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
   </section>
+
+  
 
   <!-- ============================================================
        FEATURES (Blood-lang crisp minimal grid)
@@ -1471,12 +1244,12 @@
         <div class="feat-card reveal">
           <div class="feat-tag">blood/sharding.blood</div>
           <h3>16-Shard &amp; TCP Cluster</h3>
-          <p>FNV-1a consistent hash ring across 16 shards (3.36M ops/s) with tenant isolation plus local RF=2/3 TCP replication.</p>
+          <p>FNV-1a consistent hash ring across 16 shards (3.36M RAM ops/s) with tenant isolation plus local RF=2/3 TCP replication.</p>
         </div>
         <div class="feat-card reveal">
           <div class="feat-tag">blood/csr.blood</div>
           <h3>MCSR v1 Compression</h3>
-          <p>Delta + varint compressed temporal graphs with O(1) disk seek and half-open validity windows (3.83–3.86 bytes/edge).</p>
+          <p>Delta + varint compressed temporal graphs with O(1) disk seek and half-open validity windows (3.83 B 2-col / 13.34 B full 5-col).</p>
         </div>
         <div class="feat-card reveal">
           <div class="feat-tag">blood/worker.blood</div>

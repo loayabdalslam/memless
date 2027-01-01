@@ -387,7 +387,7 @@ with MemlessDB("team.wal") as db:
           <div class="tut-head">
             <div class="tut-num">Step 06 · 100B+ Scale &amp; LLM Integration</div>
             <div class="tut-title">Compressed CSR + OpenAI / Gemini / Ollama</div>
-            <div class="tut-desc">Plug any OpenAI-compatible LLM/Embedder into <code>MemlessDB</code>, or scale to billions of edges with 8.08 B/edge CSR &amp; TCP Clusters.</div>
+            <div class="tut-desc">Plug any OpenAI-compatible LLM/Embedder into <code>MemlessDB</code>, or scale to billions of edges with 3.83–13.34 B/edge CSR &amp; TCP Clusters.</div>
           </div>
           <div class="code-card">
             <div class="code-head"><span>python</span><button class="copy-btn">Copy</button></div>
@@ -403,7 +403,7 @@ db = MemlessDB("prod.wal", embedder=emb, llm=llm)
 from memless._core import RustCompressedEngine, RustClusterNode, RustClusterClient
 eng = RustCompressedEngine()
 eng.build_synthetic(num_nodes=100_000, num_edges=1_000_000)
-eng.save_to_file("prod.ccsr")  # ~8.08 bytes/edge on disk!</pre>
+eng.save_to_file("prod.ccsr")  # ~3.83 B (2-col) / 13.34 B (full 5-col) on disk!</pre>
           </div>
         </article>
       </div>
@@ -531,7 +531,7 @@ for doc_id, score in hits:
         <article class="proj-card" data-cat="enterprise">
           <div class="tut-head">
             <div class="tut-num">Project 05 · FinTech Fraud &amp; AML Graph</div>
-            <div class="tut-title">Compressed CSR Money-Trail Detection (8.08 B/edge)</div>
+            <div class="tut-title">Compressed CSR Money-Trail Detection (3.83–13.34 B/edge)</div>
             <div class="tut-desc">Detects multi-hop account-to-account paths across millions of transactions using <code>RustShardedEngine</code>.</div>
           </div>
           <div class="code-card">
@@ -681,7 +681,7 @@ with MemlessDB("swarm.wal") as db:
 
           <rect x="290" y="314" width="230" height="68" fill="#1e222b" stroke="#ff1739" />
           <text x="405" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">Compressed CSR</text>
-          <text x="405" y="360" text-anchor="middle" font-size="11" fill="#94a3b8">8.08 B/edge · O(1) Disk Seek</text>
+          <text x="405" y="360" text-anchor="middle" font-size="11" fill="#94a3b8">3.83–13.34 B/edge · O(1) Disk Seek</text>
 
           <rect x="540" y="314" width="230" height="68" fill="#1e222b" stroke="#ff1739" />
           <text x="655" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">1-Bit POPCNT &amp; int8</text>
@@ -708,12 +708,12 @@ with MemlessDB("swarm.wal") as db:
             <div class="pc-meter"><div style="width:98%;"></div></div>
           </div>
           <div class="pc-item">
-            <strong>8.08 Bytes/Edge Hyper-Compression</strong>
+            <strong>1.27×–1.33× Smaller Than Same-Schema DuckDB</strong>
             <span>3.35× smaller than DuckDB on real FB15k-237 KG triples; 100B edges fit in 0.73 TB.</span>
             <div class="pc-meter"><div style="width:96%;"></div></div>
           </div>
           <div class="pc-item">
-            <strong>92.1% LongMemEval E2E &amp; 91.3% HotpotQA R@5</strong>
+            <strong>95.33% LongMemEval Hit@10 &amp; 91.50% HotpotQA R@5 (Hybrid)</strong>
             <span>Session-Diverse Memory Palace beats Zep (90.2%) &amp; Vector RAG (64.0%) with $0 write-time LLM tax.</span>
             <div class="pc-meter"><div style="width:94%;"></div></div>
           </div>

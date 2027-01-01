@@ -1,0 +1,194 @@
+{
+  "audit_metadata": {
+    "repository": "https://github.com/loayabdalslam/memless",
+    "engine_audited": "Memless Blood 0.0.29",
+    "audit_date": "2027-01-01",
+    "environment": {
+      "cpu": "Intel Xeon 6985P-C (2 vCPU)",
+      "ram_gib": 7.8,
+      "os": "Linux x86_64",
+      "python": "3.11.2"
+    },
+    "real_models_tested": [
+      "sentence-transformers/all-MiniLM-L6-v2 (384-dim)",
+      "BAAI/bge-small-en-v1.5 (384-dim)",
+      "rank_bm25.BM25Okapi",
+      "FAISS IndexFlatIP & IndexHNSWFlat",
+      "DuckDB"
+    ]
+  },
+  "repo_claimed_vs_verified": {
+    "benchmark_01_unihan_1m_keys": {
+      "repo_claim": "27,162x faster (2.5 us vs 67,904.5 us FAISS FlatIP), 200/200 vs 77/200",
+      "arithmetic_valid": true,
+      "methodology_verdict": "Apples-to-oranges: exact primary-key hash/inverted-index lookup (blood/main.blood:35-68) vs brute-force O(N) 384d neural scan on hex codepoints (U+4E00 kDefinition).",
+      "live_verification": {
+        "python_dict_1m_p50_us": 1.187,
+        "faiss_flatip_100k_p50_us": 24213.6,
+        "faiss_hnsw32_100k_p50_us": 957.1
+      }
+    },
+    "benchmark_02_unihan_1m_gloss_and_semantic": {
+      "repo_claim": "bm25_plus 67.5% (40.9 us) vs FAISS FlatIP 32.0% (71,806.5 us)",
+      "methodology_verdict": "Queries copy exact verbatim words #1, #3, #5 from target row (blood/retrieval.blood:215). On paraphrased semantic agent-memory queries (25 items), Memless Palace v2 drops to 28.0% Top-1 vs 100.0% for both real neural models.",
+      "semantic_paraphrase_25": {
+        "memless_palace_v2": {
+          "top1": 7,
+          "hit3": 9
+        },
+        "repo_hash256_vector": {
+          "top1": 6,
+          "hit3": 7
+        },
+        "bm25_okapi": {
+          "top1": 5,
+          "hit3": 11
+        },
+        "real_minilm_l6_v2": {
+          "top1": 25,
+          "hit3": 25
+        },
+        "real_bge_small_v15": {
+          "top1": 25,
+          "hit3": 25
+        }
+      }
+    },
+    "benchmark_03_hotpotqa_200": {
+      "repo_claim": "Palace v2 72.0% R@2, 90.5% R@5, 49.0% Bridge@2, 82.0% Bridge@5 (3.83x Pure Vector RAG 12.8% Bridge@2)",
+      "methodology_verdict": "Repo's 'Pure Vector RAG' baseline was NOT a neural model — it was embed_local_rs (256-dim FNV-1a n-gram hash, benchmarks/hf_hotpotqa_rag_benchmark.py:50,63). Against real BAAI/bge-small-en-v1.5, BGE beats Palace v2 at Top-2 (49.5% vs 49.0% Bridge@2), while Palace v2 wins Top-5 and Hybrid Palace+BGE wins overall.",
+      "live_results_200q": {
+        "memless_palace_v2": {
+          "recall_at_2": 71.75,
+          "recall_at_5": 90.5,
+          "bridge_hit_at_2": 49.0,
+          "bridge_hit_at_5": 82.0
+        },
+        "repo_hash256_vector": {
+          "recall_at_2": 45.0,
+          "recall_at_5": 68.75,
+          "bridge_hit_at_2": 14.0,
+          "bridge_hit_at_5": 42.5
+        },
+        "bm25_okapi": {
+          "recall_at_2": 63.75,
+          "recall_at_5": 83.0,
+          "bridge_hit_at_2": 35.5,
+          "bridge_hit_at_5": 68.0
+        },
+        "real_minilm_l6_v2": {
+          "recall_at_2": 60.0,
+          "recall_at_5": 78.75,
+          "bridge_hit_at_2": 31.5,
+          "bridge_hit_at_5": 60.0
+        },
+        "real_bge_small_v15": {
+          "recall_at_2": 72.5,
+          "recall_at_5": 87.0,
+          "bridge_hit_at_2": 49.5,
+          "bridge_hit_at_5": 74.5
+        },
+        "hybrid_bm25_bge": {
+          "recall_at_2": 70.25,
+          "recall_at_5": 87.5,
+          "bridge_hit_at_2": 45.5,
+          "bridge_hit_at_5": 76.0
+        },
+        "hybrid_palace_bge": {
+          "recall_at_2": 74.25,
+          "recall_at_5": 91.5,
+          "bridge_hit_at_2": 52.0,
+          "bridge_hit_at_5": 83.5
+        }
+      }
+    },
+    "benchmark_04_longmemeval_150": {
+      "repo_claim": "Palace v2 91.33% Hit@5, 95.33% Hit@10 on 150Q / 4,564 turns",
+      "methodology_verdict": "Exact match reproduced (91.33% / 95.33%), but tested on longmemeval_oracle.json (~30.4 turns/question, so Top-10 retrieves ~1/3 of the conversation) rather than longmemeval_s (~500 turns), and baseline was again 256-dim hash vector. Real BGE-small ties Hit@10 (95.33%) and Hybrid Palace+BGE reaches 93.33% Hit@5.",
+      "live_results_150q": {
+        "memless_palace_v2": {
+          "hit_at_5": 91.33,
+          "hit_at_10": 95.33,
+          "turn_recall_at_5": 70.49,
+          "turn_recall_at_10": 82.02
+        },
+        "repo_hash256_vector": {
+          "hit_at_5": 77.33,
+          "hit_at_10": 91.33,
+          "turn_recall_at_5": 55.59,
+          "turn_recall_at_10": 71.37
+        },
+        "bm25_okapi": {
+          "hit_at_5": 84.67,
+          "hit_at_10": 93.33,
+          "turn_recall_at_5": 64.72,
+          "turn_recall_at_10": 78.81
+        },
+        "real_minilm_l6_v2": {
+          "hit_at_5": 76.67,
+          "hit_at_10": 89.33,
+          "turn_recall_at_5": 47.76,
+          "turn_recall_at_10": 72.56
+        },
+        "real_bge_small_v15": {
+          "hit_at_5": 88.0,
+          "hit_at_10": 95.33,
+          "turn_recall_at_5": 66.01,
+          "turn_recall_at_10": 84.28
+        },
+        "hybrid_bm25_bge": {
+          "hit_at_5": 88.67,
+          "hit_at_10": 94.67,
+          "turn_recall_at_5": 68.71,
+          "turn_recall_at_10": 84.73
+        },
+        "hybrid_palace_bge": {
+          "hit_at_5": 93.33,
+          "hit_at_10": 95.33,
+          "turn_recall_at_5": 72.0,
+          "turn_recall_at_10": 82.24
+        }
+      }
+    },
+    "benchmark_05_fb15k237_compression": {
+      "repo_claim": "1.13 MB (3.83 B/edge), 7.07x smaller than DuckDB (8.01 MB / 27.09 B/edge)",
+      "methodology_verdict": "Exact 1,186,222 B (3.83 B/edge) reproduced, but blood_hf_benchmarks.py:56 dropped relation IDs completely and hardcoded start=0, end=0 (1 byte varint each) while DuckDB stored 5 BIGINT columns (src, tgt, rel, vf_us, vt_us). With real timestamps + rel_id, MCSR grows to 9.74-13.34 B/edge; fair 2-column DuckDB is 5.11 B/edge (1.33x difference, not 7.07x).",
+      "live_byte_audit_310116_triples": {
+        "mcsr_repo_zero_timestamps_no_rel": {
+          "bytes": 1186222,
+          "mb": 1.13,
+          "b_per_edge": 3.83
+        },
+        "mcsr_real_unix_sec_no_rel": {
+          "bytes": 2674782,
+          "mb": 2.55,
+          "b_per_edge": 8.63
+        },
+        "mcsr_real_unix_sec_with_rel": {
+          "bytes": 3020100,
+          "mb": 2.88,
+          "b_per_edge": 9.74
+        },
+        "mcsr_real_unix_us_with_rel": {
+          "bytes": 4136520,
+          "mb": 3.94,
+          "b_per_edge": 13.34
+        },
+        "duckdb_2col_int32_fair": {
+          "bytes": 1585152,
+          "mb": 1.51,
+          "b_per_edge": 5.11
+        },
+        "duckdb_5col_bigint_repo": {
+          "bytes": 5255168,
+          "mb": 5.01,
+          "b_per_edge": 16.95
+        }
+      }
+    },
+    "zero_llm_indexing_tax": {
+      "repo_claim": "$0 write-time LLM cost",
+      "verdict": "True technically: deterministic 8-separator parser in blood/facts.blood:13 + inverted index, with the trade-off of only extracting structured facts matching those fixed patterns."
+    }
+  }
+}

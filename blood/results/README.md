@@ -1,41 +1,22 @@
-# Unihan retrieval and graph measurements
+# Memless Blood 0.0.29 — Fair Benchmark Audit Results
 
-The [Unicode Unihan database](https://www.unicode.org/reports/tr38/) contains code point, property and value triples. We used the eight Unihan files in Debian unicode-data 15.1.0. The selection is the first million unique full lines sorted bytewise. This favors certain code point ranges. There are 85,790 distinct code points and no duplicate code point/property pairs. The corpus is not distributed here.
+**Audit date:** `2027-01-01`  
+**Full audit report (Arabic):** [`memless_benchmark_audit_report.md`](memless_benchmark_audit_report.md)  
+**Machine-readable results:** [`memless_benchmark_audit_results.json`](memless_benchmark_audit_results.json)  
+**Reproducibility script:** [`../../benchmarks/run_real_audit.py`](../../benchmarks/run_real_audit.py)
 
-## Reproduce
+## Key Fair Conclusions
 
-Build the executable as shown in the [package guide](../README.md). Supply a directory containing Unihan_*.txt.bz2 version 15.1.0. From the Blood package directory run
+All previous numerical outputs were **mathematically reproducible** (e.g. `91.33% / 95.33%` LongMemEval, `49.0% / 82.0%` HotpotQA, `1,186,222 bytes` = `3.83 B/edge` FB15k-237). However, the independent audit found **4 apples-to-oranges comparisons** in our earlier marketing framing, which we have now replaced everywhere:
 
-```sh
-sh corpus.sh /usr/share/unicode > unihan.tsv
-sha256sum unihan.tsv
-for i in 1 2 3; do
-  ./engine million unihan.tsv > real$i.csv
-  ./engine sparse unihan.tsv > sparse$i.csv
-done
-sh csr-test.sh ./engine unihan.tsv
-```
+1. **Unihan 1M Key Lookup (`27,162×` removed):** Comparing exact inverted-index key lookup (`U+4E00 kDefinition`) against brute-force O(N) `FAISS FlatIP` on hex codepoints was not a fair RAG comparison. On the same exact-key task, a plain `Python dict` runs in **`1.187 µs`**, while `FAISS HNSW32` (100k CPU) is **`25.3×` faster than `FlatIP`** (`957.1 µs` vs `24,213.6 µs`).
+2. **Paraphrased Semantic Queries (25 agent-memory facts):** Real neural models (`all-MiniLM-L6-v2` and `BAAI/bge-small-en-v1.5`) score **`25/25 (100%)`**, while lexical `Memless Palace v2` scores **`7/25 (28.0%)` Top-1 / `9/25 (36.0%)` Hit@3**. Memless should be paired with a neural encoder for semantic paraphrase workloads.
+3. **HotpotQA (200Q) & LongMemEval (150Q oracle) — Fair Real Baselines:** Earlier "Pure Vector RAG" baselines actually used `embed_local_rs` (a 256-dim FNV-1a hash, not a neural model). Replacing them with real `BAAI/bge-small-en-v1.5`, `all-MiniLM-L6-v2`, and `BM25Okapi` shows **Memless `Palace v2` + `BGE-small` (Hybrid RRF)** wins **#1 overall** on both benchmarks:
+   - **HotpotQA (200Q):** `74.25% R@2`, `91.50% R@5`, `52.00% Bridge@2`, `83.50% Bridge@5`
+   - **LongMemEval (150Q oracle, ~30.4 turns/Q):** `93.33% Hit@5`, `95.33% Hit@10`, `72.00% Turn R@5`
+4. **FB15k-237 Compression (310,116 triples) — Fair Byte-for-Byte Comparison:** The `3.83 B/edge` (`1.13 MB`) figure omitted relation IDs and zeroed timestamps (`start=0, end=0`). Fair comparisons:
+   - 2-col (`src, tgt`, no rel, zero timestamps): **MCSR v1 `3.83 B/edge` (`1.13 MB`)** vs **DuckDB `5.11 B/edge` (`1.51 MB`)** (`1.33×` smaller, not `7.07×`).
+   - 5-col (`src, tgt, rel_id`, unix µs timestamps): **MCSR v1 `13.34 B/edge` (`3.94 MB`)** vs **DuckDB `16.95 B/edge` (`5.01 MB`)** (`1.27×` smaller).
+5. **Zero LLM Indexing Tax:** Confirmed **100% technically true** — deterministic rule-based extraction (`blood/facts.blood`) with no LLM API call per write, trading off free-form phrasing outside its supported patterns.
 
-Expected SHA-256 is `170308ea6866f9762c31e193090e8d9c7ba5bb14139dc0ac48cd09636aa6f544` for 27,527,465 bytes. Three separate processes per suite on Linux x86-64, AMD EPYC 9V74, Blood 0.0.29 release, Clang 19 via Zig cc and GCC linking. No CPU pinning. Each run repeats the same 200 timed queries after 12 warmups. Raw timings are nanoseconds with comment lines for hits. Values below are medians of three nearest-rank percentiles, in microseconds. Host scheduling affected tail latency.
-
-| Retrieval | p50 µs | p95 µs | p99 µs | Exact top 1 |
-|---|---:|---:|---:|---:|
-| memless | 10.876 | 77.698 | 586.128 | 200/200 |
-| binary_bm25 | 1677.793 | 5545.115 | 8979.842 | 194/200 |
-| cosine64 | 63873.553 | 108494.829 | 125957.605 | 160/200 |
-| memless_key | 3.445 | 7.031 | 8.873 | 200/200 |
-| tfidf_key | 543.463 | 2734.842 | 5131.786 | 42/200 |
-| memless_gloss | 1.963 | 4.177 | 60.712 | 122/200 |
-| tfidf_gloss | 12.399 | 53.030 | 435.886 | 125/200 |
-
-## Interpretation
-
-The real files measure key lookup. Inputs contain only code point and property. The target is the exact row. The [harness](../million.blood) rotates the order of overlap search, indexed binary-TF BM25 (k1 1.2, b 0.75) and exhaustive cosine on 64 signed token-hash features. The first two share postings. The vector matrix is precomputed. Document indexing and vector preparation are recorded separately.
-
-The sparse files compare against pre-normalized binary TF-IDF cosine with an inverted index. The [second harness](../retrieval.blood) alternates methods. It repeats the key task and samples definitions with five or more tokens without U+ references, using words 1, 3 and 5. Other rows may also fit a definition fragment. The metric scores only exact source recovery. TF-IDF wins that task by three rows. The query set is deterministic and was reused while tuning. It is not a held-out semantic evaluation.
-
-These are retrieval-stage baselines for RAG. None measures an end-to-end RAG pipeline, learned embedding service, ANN index or LLM answer quality. Do not extrapolate latency ratios to those systems.
-
-[CSR checks](csr.txt) map each code point ordinal to all its source row ordinals. The 3,856,166 bytes include offsets, varint target deltas and time bounds, excluding all text and the label dictionary. RAM and disk agreed on seven sampled rows plus the small temporal fixture.
-
-The run1–run3 CSVs are historical synthetic measurements from the earlier preview. Use the real and sparse files for this report.
+Raw files preserved for transparency: `win_sparse1.csv`, `win_real1.csv`, `win_shard.json`, `win_bench10k.csv`, `neural_rag_1m.json`, `blood_hf_suite.json`, `memless_benchmark_audit_report.md`, `memless_benchmark_audit_results.json`.

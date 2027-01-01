@@ -1,0 +1,109 @@
+namespace memless
+
+@derive(Copy)
+priv struct Point {
+    key: u64
+    port: u16
+}
+
+priv fn hash_key(s: str) -> u64 {
+    std.hash.fnv1a(std.bytes.of_str(s).view_of())
+}
+
+// Clockwise successors on a stable ring of 128 virtual nodes per peer.
+pub fn route(ports: Vec<u16>, tenant: str, replicas: u64) -> Vec<u16> {
+    let ring: Vec<Point> = []
+    for port in ports {
+        for i in 0..128 {
+            ring.push(Point { key: hash_key("$i/$port"), port: port })
+        }
+    }
+    ring.sort_by_key { p => p.key }
+    let key = hash_key(tenant)
+    let first: u64 = 0
+    while first < ring.len() && ring[first].key < key { first += 1 }
+    let out: Vec<u16> = []
+    let used: Map<u16,bool> = Map.new()
+    for i in 0..ring.len() {
+        if out.len() == replicas { break }
+        let p = ring[(i+first)%ring.len()].port
+        if !used.contains(p) {
+            out.push(p)
+            used.insert(p,true)
+        }
+    }
+    out
+}
+
+priv fn frame(fd: std.os.Fd) -> str needs { std.sys.Net } fails { std.sys.IoError, std.Malformed } {
+    let data = std.bytes.Bytes.new()
+    while data.len() < 1048576 {
+        let n = std.sys.Net.recv_upto(fd,mut data,1048576-data.len())?
+        if n == 0 { break }
+        if data.byte(data.len()-1) == 10 { return data.to_str()? }
+    }
+    ""
+}
+
+priv fn handle(fd: std.os.Fd, db: str) needs { std.sys.Net, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let msg: Vec<str> = std.json.decode(frame(fd)?) ?? { return }
+    if msg.len() < 3 || msg[1] == "" || msg[2] == "" { return }
+    let id = "${msg[1].len()}:${msg[1]}/${msg[2]}"
+    let a: Vec<str> = [db.clone(),msg[0].clone(),id]
+    if msg[0] == "link" || msg[0] == "unlink" {
+        if msg.len() != 4 { return }
+        a.push(msg[3].clone())
+    } else if msg[0] != "neighbors" { return }
+    let response = execute(a) ?? { return }
+    if msg[0] != "neighbors" && response != "OK" { return }
+    let reply = "${std.json.encode(response)}\n"
+    std.sys.Net.send(fd,std.bytes.of_str(reply).view_of())?
+}
+
+pub fn node(db: str, port: u16) needs { std.sys.Net, std.sys.Fs } fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(port),std.sys.ListenOptions {})?
+    defer std.sys.Net.close_quiet(move listener)
+    while true {
+        let fd = std.sys.Net.accept(listener)?
+        handle(fd,db) ?? ()
+        std.sys.Net.close_quiet(move fd)
+    }
+}
+
+priv fn request(port: u16, msg: str) -> str needs { std.sys.Net } fails { std.sys.IoError, std.Malformed } {
+    let fd = std.sys.Net.connect(std.sys.SocketAddr.localhost(port),.None)?
+    defer std.sys.Net.close_quiet(move fd)
+    std.sys.Net.send(fd,std.bytes.of_str(msg).view_of())?
+    frame(fd)?
+}
+
+// cluster 9010,9011,9012 2 link tenant source target
+pub fn cluster(a: Vec<str>) -> str needs { std.sys.Net } fails { std.Malformed, std.Overflow } {
+    if a.len() < 6 || a.len() > 7 { return "" }
+    let ports: Vec<u16> = []
+    for s in std.text.split(a[1],",") {
+        let p = std.num.parse_u64(s)?
+        if p == 0 || p > 65535 { return "" }
+        ports.push(p.to_u16())
+    }
+    let rf = std.num.parse_u64(a[2])?
+    let targets = route(ports,a[4],rf)
+    if rf == 0 || targets.len() != rf { return "" }
+    let body: Vec<str> = []
+    for i in 3..a.len() { body.push(a[i].clone()) }
+    let msg = "${std.json.encode(body)}\n"
+    let acks: u64 = 0
+    for port in targets {
+        let reply = request(port,msg) ?? ""
+        if reply == "" { continue }
+        let value: str = std.json.decode(reply) ?? { continue }
+        if a[3] == "neighbors" { return value }
+        if value == "OK" { acks += 1 }
+    }
+    if acks == rf { "acks=$acks" } else { "" }
+}
+
+test "ring stable across permutations and duplicates" {
+    assert route([9011,9012,9013],"agent",2) == route([9013,9011,9012],"agent",2)
+    assert route([1,1,2],"agent",3).len() == 2
+}

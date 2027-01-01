@@ -1,0 +1,42 @@
+namespace memless
+
+// Rank rare matches, then pass a fraction of their weight across title mentions.
+// Store titled notes as "Title | body".
+pub fn palace(g: Graph, q: str, k: u64) -> Vec<str> {
+    let scores: Vec<f64> = Vec.filled(g.rows.len(),0.0)
+    let ids: Vec<u64> = []
+    for t in tokens(q) {
+        if g.postings.get_view(t) is .Some(matches) {
+            let w = weight(g.rows.len(),matches.len())
+            for id in matches { scores[id] += w }
+        }
+    }
+    let base = scores.clone()
+    for i in 0..g.rows.len() {
+        let title = std.text.split_once(g.rows[i]," | ") ?? { continue }
+        let words = tokens(title.before)
+        if words.len() == 0 { continue }
+        if g.postings.get_view(words[0]) is .Some(matches) {
+            for j in matches {
+                if i != j && base[j] > 0.0 && std.text.contains(std.text.lower(g.rows[j]),std.text.lower(title.before)) {
+                    scores[i] += base[j]*0.5
+                }
+            }
+        }
+    }
+    for i in 0..g.rows.len() { if scores[i] > 0.0 { ids.push(i) } }
+    ids.sort_by_key { i => -(scores[i]*1000000.0).to_i64() }
+    let out: Vec<str> = []
+    for i in 0..std.num.min(ids.len(),k) { out.push(g.rows[ids[i]].clone()) }
+    out
+}
+
+test "title bridges spread to related documents" {
+    let g = empty()
+    remember(mut g,"American History X | Film directed by Tony Kaye.")
+    remember(mut g,"Tony Kaye | British director born in London.")
+    remember(mut g,"Breakfast | Banana pancakes")
+    let out = palace(g,"American History X",2)
+    assert out.len() == 2
+    assert std.text.contains(out[1],"London")
+}

@@ -1,6 +1,6 @@
 namespace memless
 
-priv fn field(obj: std.json.Value, key: str) -> str {
+pub fn field(obj: std.json.Value, key: str) -> str {
     if obj.get_view(key) is .Some(v) { return v.as_str() ?? "" }
     ""
 }
@@ -13,7 +13,7 @@ priv fn rpc(mut graph: Graph, file: str, line: str) -> str needs { std.sys.Fs } 
     let result = if method == "initialize" {
         "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"memless\",\"version\":\"0.1.0\"}}"
     } else if method == "tools/list" {
-        "{\"tools\":[{\"name\":\"ask\",\"description\":\"Return the highest overlap memory\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"remember\",\"description\":\"Store a single line\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"link\",\"description\":\"Add a directed edge\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"unlink\",\"description\":\"Remove a directed edge\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"path\",\"description\":\"Find a shortest directed path\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"neighbors\",\"description\":\"List outgoing neighbors\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}}]}"
+        "{\"tools\":[{\"name\":\"ask\",\"description\":\"Return the highest overlap memory\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"remember\",\"description\":\"Store a single line\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"link\",\"description\":\"Add a directed edge\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"unlink\",\"description\":\"Remove a directed edge\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"path\",\"description\":\"Find a shortest directed path\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"neighbors\",\"description\":\"List outgoing neighbors\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"memless_ask\",\"description\":\"Memless ask\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"]}},{\"name\":\"memless_remember\",\"description\":\"Memless remember\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}}]}"
     } else if method == "ping" {
         "{}"
     } else if method == "tools/call" {
@@ -21,6 +21,13 @@ priv fn rpc(mut graph: Graph, file: str, line: str) -> str needs { std.sys.Fs } 
         let .Some(params) = msg.get_view("params") else { return invalid }
         let .Some(args) = params.get_view("arguments") else { return invalid }
         let op = field(params,"name")
+        if op == "memless_ask" || op == "memless_remember" {
+            let route = if op == "memless_ask" { "/ask" } else { "/remember" }
+            let value = api_call(file,route,args.encode())
+            if value == "" { return invalid }
+            if op == "memless_remember" { graph = load_graph(file) ?? { return invalid } }
+            return "$prefix\"result\":{\"content\":[{\"type\":\"text\",\"text\":${std.json.encode(value)}}]}}"
+        }
         let a: Vec<str> = [file.clone(),op.clone()]
         if op == "ask" || op == "remember" || op == "neighbors" {
             a.push(field(args,"text"))
@@ -33,7 +40,7 @@ priv fn rpc(mut graph: Graph, file: str, line: str) -> str needs { std.sys.Fs } 
         } else {
             let status = execute(a) ?? { return invalid }
             if status != "OK" { return invalid }
-            if op == "remember" { remember(mut graph,a[2]) }
+            if op == "remember" { ingest(mut graph,a[2]) }
             if op == "link" { link(mut graph,a[2],a[3]) }
             if op == "unlink" { graph = load_graph(file) ?? { return invalid } }
             status

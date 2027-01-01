@@ -1,0 +1,77 @@
+namespace memless
+
+// Binary term frequency. Each posting is unique within its document.
+priv fn lexical(g: Graph, lengths: Vec<u64>, avg: f64, q: str, mut scores: Vec<f64>, mut touched: Vec<u64>) -> str {
+    let best: f64 = 0.0
+    let winner: u64 = 0
+    for term in tokens(q) {
+        if g.postings.get_view(term) is .Some(ids) {
+            let idf = std.f64.ln((g.rows.len().to_f64()+1.0)/(ids.len().to_f64()+0.5))
+            for id in ids {
+                if scores[id] == 0.0 { touched.push(id) }
+                scores[id] += idf * 2.2 / (1.3 + 0.9 * lengths[id].to_f64()/avg)
+                if scores[id] > best || (scores[id] == best && id > winner) {
+                    best = scores[id]
+                    winner = id
+                }
+            }
+        }
+    }
+    for id in touched { scores[id] = 0.0 }
+    touched.clear()
+    if best == 0.0 { "" } else { g.rows[winner].clone() }
+}
+
+pub fn million(file: str, sparse_only: bool) -> str needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let raw = std.sys.Fs.read_text(file)?
+    let g = empty()
+    let lengths: Vec<u64> = []
+    let total: u64 = 0
+    let begin = std.sys.Clock.now()
+    for line in std.text.split(raw,"\n") {
+        if line == "" { continue }
+        let parts = std.text.split(line,"\t")
+        if parts.len() != 3 { return "FAIL" }
+        remember(mut g,line)
+        let n = tokens(line).len()
+        lengths.push(n)
+        total += n
+    }
+    if g.rows.len() != 1000000 { return "FAIL" }
+    if sparse_only { return compare_sparse(g) }
+    let indexed = std.sys.Clock.now()
+    let data = matrix(g)
+    let ready = std.sys.Clock.now()
+    let avg = total.to_f64()/1000000.0
+    let scores: Vec<f64> = Vec.filled(1000000,0.0)
+    let touched: Vec<u64> = []
+    let fast: Vec<u64> = []
+    let sparse: Vec<u64> = []
+    let dense: Vec<u64> = []
+    let hits: Vec<u64> = [0,0,0]
+    for j in 0..212 {
+        let i = (j*7919+12345)%1000000
+        let fields = std.text.split(g.rows[i],"\t")
+        let q = "${fields[0]} ${fields[1]}"
+        for k in 0..3 {
+            let idx = (j+k)%3
+            let start = std.sys.Clock.now()
+            let result = if idx == 0 { ask(g,q) } else if idx == 1 {
+                lexical(g,lengths,avg,q,mut scores,mut touched)
+            } else { nearest(g,data,q) }
+            let elapsed = std.sys.Clock.now()-start
+            if j >= 12 {
+                if result == g.rows[i] { hits[idx] += 1 }
+                if idx == 0 { fast.push(elapsed) }
+                if idx == 1 { sparse.push(elapsed) }
+                if idx == 2 { dense.push(elapsed) }
+            }
+        }
+    }
+    let out = "operation,samples,p50_ns,p95_ns,p99_ns\n"
+    out.push(report("memless",mut fast))
+    out.push(report("binary_bm25",mut sparse))
+    out.push(report("cosine64",mut dense))
+    out.push("# top1=${hits[0]},${hits[1]},${hits[2]} index_ns=${indexed-begin} matrix_ns=${ready-indexed}\n")
+    out
+}

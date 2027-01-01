@@ -1,0 +1,72 @@
+namespace memless
+
+pub struct Quantized {
+    signs: Vec<u64>
+    values: Vec<i8>
+}
+
+priv fn bits(v: Vec<f32>) -> u64 {
+    let packed: u64 = 0
+    for x in v {
+        packed = packed << 1
+        if x > 0.0 { packed = packed | 1 }
+    }
+    packed
+}
+
+pub fn quantize(g: Graph, binary: bool) -> Quantized {
+    let index = Quantized { signs: [],values: [] }
+    for row in g.rows {
+        let v = embed(row)
+        if binary {
+            index.signs.push(bits(v))
+        } else {
+            for x in v { index.values.push(std.f32.round(127.0*x).to_i8()) }
+        }
+    }
+    index
+}
+
+pub fn compact_search(g: Graph, idx: Quantized, q: str, k: u64) -> Vec<str> {
+    let query = embed(q)
+    let mask = bits(query)
+    let ids: Vec<u64> = []
+    let scores: Vec<i64> = []
+    if k == 0 || (idx.signs.len() != g.rows.len() && idx.values.len() != 64*g.rows.len()) { return [] }
+    for i in 0..g.rows.len() {
+        let score: i64 = 0
+        if idx.signs.len() == g.rows.len() {
+            score = 64-std.u64.popcount(mask ^ idx.signs[i]).to_i64()
+        } else {
+            for j in 0..64 {
+                score += idx.values[64*i+j].to_i64()*std.f32.round(query[j]*127.0).to_i64()
+            }
+        }
+        let pos = ids.len()
+        if pos == k && score <= scores[pos-1] { continue }
+        if pos < k {
+            ids.push(i)
+            scores.push(score)
+        } else { pos -= 1 }
+        while pos > 0 && score > scores[pos-1] {
+            scores[pos] = scores[pos-1]
+            ids[pos] = ids[pos-1]
+            pos -= 1
+        }
+        scores[pos] = score
+        ids[pos] = i
+    }
+    let out: Vec<str> = []
+    for id in ids { out.push(g.rows[id].clone()) }
+    out
+}
+
+test "quantized top k and packed size" {
+    let g = replay("remember\tred fox\nremember\tgreen tree\nremember\tred sand\n",3)
+    let one = quantize(g,true)
+    let eight = quantize(g,false)
+    assert one.signs.len() == 3 && one.values.len() == 0
+    assert eight.values.len() == 192 && eight.signs.len() == 0
+    assert compact_search(g,one,"red sand",2)[0] == "red sand"
+    assert compact_search(g,eight,"green tree",2)[0] == "green tree"
+}

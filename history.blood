@@ -6,6 +6,7 @@ pub fn valid(data: str) -> bool {
     for i in 1..lines.len()-1 {
         let f = std.text.split(lines[i],"\t")
         for field in f { if field == "" { return false } }
+        if extra(f) { continue }
         if f.len() == 2 && f[0] == "remember" { continue }
         if f.len() == 3 && (f[0] == "link" || f[0] == "unlink") { continue }
         return false

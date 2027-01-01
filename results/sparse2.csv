@@ -1,0 +1,7 @@
+operation,samples,p50_ns,p95_ns,p99_ns
+memless_key,200,3406,7031,8873
+tfidf_key,200,536332,2734842,5131786
+# top1=200,42
+memless_gloss,200,1783,3816,5108
+tfidf_gloss,200,12288,37006,547789
+# top1=122,125

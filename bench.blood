@@ -1,6 +1,6 @@
 namespace memless
 
-priv fn report(label: str, mut ns: Vec<u64>) -> str {
+pub fn report(label: str, mut ns: Vec<u64>) -> str {
     ns.sort_by_key { x => x }
     let n = ns.len()
     "$label,$n,${ns[(n-1)/2]},${ns[(n*95-1)/100]},${ns[(n*99-1)/100]}\n"

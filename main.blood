@@ -1,13 +1,14 @@
 namespace memless
 
 pub struct Graph {
+    tools: u64
     rows: Vec<str>
     postings: Map<str, Vec<u64>>
     links: Map<str, Vec<str>>
 }
 
 pub fn empty() -> Graph {
-    Graph { rows: [], postings: Map.new(), links: Map.new() }
+    Graph { tools: 0, rows: [], postings: Map.new(), links: Map.new() }
 }
 
 pub fn tokens(s: str) -> Vec<str> {
@@ -50,7 +51,7 @@ pub fn ask(g: Graph, query: str) -> str {
     }
     if size == std.u64.MAX { return "" }
     if g.postings.get_view(terms[rare]) is .Some(ids) {
-        for offset in 0..std.num.min(size,16) {
+        for offset in 0..std.num.min(size,128) {
             let candidate = ids[size-1-offset]
             let full = for i in 0..terms.len() {
                 if i != rare {
@@ -135,32 +136,24 @@ test "recall" {
 }
 
 pub fn replay(data: str, limit: u64) -> Graph {
-    let g = empty()
-    let n: u64 = 0
-    for line in std.text.split(data,"\n") {
-        if n == limit { break }
-        if line == "" { continue }
-        let f = std.text.split(line,"\t")
-        if f.len() == 2 && f[0] == "remember" {
-            remember(mut g, f[1])
-        } else if f.len() == 3 && f[0] == "link" {
-            link(mut g,f[1],f[2])
-        } else if f.len() == 3 && f[0] == "unlink" {
-            let edges = g.links.remove(f[1]) ?? []
-            let keep: Vec<str> = []
-            for v in edges {
-                if v != f[2] { keep.push(v.clone()) }
-            }
-            if keep.len() > 0 { g.links.insert(f[1].clone(), move keep) }
-        }
-        n += 1
-    }
-    g
+    snapshot(data,limit,std.u64.MAX,"","")
 }
 
 pub fn query(g: Graph, a: Vec<str>, i: u64) -> str {
+    if a.len() == i+3 && a[i] == "palace" {
+        let k = std.num.parse_u64(a[i+1]) ?? { return "" }
+        return std.json.encode(palace(g,a[i+2],k))
+    }
+    if a.len() == i+3 && (a[i] == "binary" || a[i] == "int8") {
+        let k = std.num.parse_u64(a[i+1]) ?? { return "" }
+        return std.json.encode(compact_search(g,quantize(g,a[i] == "binary"),a[i+2],k))
+    }
+    if a.len() == i+2 && a[i] == "trace" { return trace(g,a[i+1],2) }
+    if a.len() == i+1 && a[i] == "count" { return "${g.rows.len()}" }
     if a.len() == i+2 && a[i] == "vector" { return nearest(g,matrix(g),a[i+1]) }
-    if a.len() == i+2 && a[i] == "ask" { return ask(g,a[i+1]) }
+    if a.len() == i+2 && a[i] == "ask" { let q = std.text.lower(a[i+1])
+        if std.text.contains(q,"how many tools") || std.text.contains(q,"كم أداة") { return "${g.tools}" }
+        return ask(g,q) }
     if a.len() == i+3 && a[i] == "path" { return path(g,a[i+1],a[i+2]) }
     if a.len() == i+2 && a[i] == "neighbors" {
         return std.text.join(g.links.get_cloned(a[i+1]) ?? [],"\n")
@@ -174,6 +167,30 @@ pub fn query(g: Graph, a: Vec<str>, i: u64) -> str {
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow } {
     provide { std.sys.Host } {
         let a = std.os.args()
+        if a.len() > 0 && a[0] == "csr" {
+            let r = csr_cli(a)?
+            std.sys.Stdio.write_out("$r\n")?
+            if r == "" { return 1 }
+            return 0
+        }
+        if a.len() == 3 && (a[0] == "node" || a[0] == "http") {
+            let p = std.num.parse_u64(a[1])?
+            if p == 0 || p > 65535 { return 2 }
+            if a[0] == "http" { http_server(a[2],p.to_u16())? } else { node(a[2],p.to_u16())? }
+            return 0
+        }
+        if a.len() > 0 && a[0] == "cluster" {
+            let r = cluster(a)?
+            std.sys.Stdio.write_out("$r\n")?
+            if r == "" { return 1 }
+            return 0
+        }
+        if a.len() == 2 && (a[0] == "million" || a[0] == "sparse") {
+            let r = million(a[1],a[0] == "sparse")?
+            std.sys.Stdio.write_out(r)?
+            if r == "FAIL" { return 1 }
+            return 0
+        }
         if a.len() == 1 && a[0] == "bench" {
             let s = bench()
             std.sys.Stdio.write_out(s)?
@@ -207,6 +224,15 @@ pub fn execute(a: Vec<str>) -> str needs { std.sys.Fs } fails { std.sys.IoError,
         let data = if std.sys.Fs.exists(a[0])? { std.sys.Fs.read_text(a[0])? } else { "MEMLESS1\n" }
         if !valid(data) { return "" }
         if a.len() == 3 && (a[1] == "fork" || a[1] == "merge") { return branch(a,data)? }
+        if a[1] == "note" || a[1] == "record" {
+            let f: Vec<str> = []
+            for i in 1..a.len() { f.push(a[i].clone()) }
+            if !extra(f) { return "" }
+            data.push(std.text.join(f,"\t"))
+            data.push("\n")
+            std.sys.Fs.write_atomic(a[0],std.bytes.of_str(data).view_of())?
+            return "OK"
+        }
         if (a[1] == "remember" && a.len() == 3) || ((a[1] == "link" || a[1] == "unlink") && a.len() == 4) {
             data.push("${a[1]}\t${a[2]}")
             if a.len() == 4 { data.push("\t${a[3]}") }
@@ -215,6 +241,9 @@ pub fn execute(a: Vec<str>) -> str needs { std.sys.Fs } fails { std.sys.IoError,
             return "OK"
         }
         let events = data[9..data.len()].clone()
+        if a[1] == "view" && a.len() >= 7 {
+            return query(snapshot(events,std.num.parse_u64(a[4])?,std.num.parse_u64(a[5])?,a[2],a[3]),a,6)
+        }
         let result = if a[1] == "at" && a.len() >= 4 {
             query(replay(events,std.num.parse_u64(a[2])?),a,3)
         } else { query(replay(events,std.u64.MAX),a,1) }

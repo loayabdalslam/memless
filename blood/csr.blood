@@ -1,0 +1,185 @@
+namespace memless
+
+// MCSR v1. Dense source IDs, absolute byte offsets, then delta-encoded
+// destinations and half-open validity intervals (end zero means unbounded).
+@derive(Copy)
+pub struct Arc {
+    src: u64
+    dst: u64
+    start: u64
+    end: u64
+}
+
+priv fn put(mut bytes: Vec<u8>, value: u64) {
+    let x = value
+    while x >= 128 {
+        bytes.push(((x & 127) | 128).to_u8())
+        x = x >> 7
+    }
+    bytes.push(x.to_u8())
+}
+
+priv fn take(bytes: [u8], mut pos: u64) -> u64 fails { std.Malformed } {
+    let x: u64 = 0
+    let factor: u64 = 1
+    for i in 0..10 {
+        if pos >= bytes.len() { fail std.Malformed { at: pos } }
+        let b = bytes[pos].to_u64()
+        if i == 9 && b > 1 { fail std.Malformed { at: pos } }
+        pos += 1
+        x += (b & 127)*factor
+        if b < 128 { return x }
+        factor *= 128
+    }
+    fail std.Malformed { at: pos }
+}
+
+pub fn compress(mut arcs: Vec<Arc>, n: u64) -> Vec<u8> fails { std.Malformed } {
+    if n > 10000000 { fail std.Malformed { at: n } }
+    arcs.sort_by_key { e => (e.src,e.dst) }
+    let buf: Vec<u8> = [77,67,83,82,1,0,0,0]
+    buf.push_u64_le(n)
+    for i in 0..=n { buf.push_u64_le(0) }
+    let j: u64 = 0
+    for i in 0..n {
+        let off = buf.len()
+        buf.put_u64_le(16+8*i,off)
+        let prev: u64 = 0
+        while j < arcs.len() && arcs[j].src == i {
+            let e = arcs[j]
+            if e.end != 0 && e.start >= e.end { fail std.Malformed { at: j } }
+            put(mut buf,e.dst-prev)
+            put(mut buf,e.start)
+            put(mut buf,e.end)
+            prev = e.dst
+            j += 1
+        }
+    }
+    if j != arcs.len() { fail std.Malformed { at: j } }
+    let last = buf.len()
+    buf.put_u64_le(16+8*n,last)
+    buf
+}
+
+priv fn decode(bytes: [u8], at: u64) -> Vec<u64> fails { std.Malformed } {
+    let out: Vec<u64> = []
+    let pos: u64 = 0
+    let dst: u64 = 0
+    while pos < bytes.len() {
+        let delta = take(bytes,mut pos)?
+        if delta > std.u64.MAX-dst { fail std.Malformed { at: pos } }
+        dst += delta
+        let start = take(bytes,mut pos)?
+        let end = take(bytes,mut pos)?
+        if start <= at && (end == 0 || at < end) { out.push(dst) }
+    }
+    out
+}
+
+priv fn count(header: [u8], len: u64) -> u64 fails { std.Malformed } {
+    if header.len() < 16 || std.bytes.load_u64_le(header,0) != 0x015253434d { fail std.Malformed { at: 0 } }
+    let n = std.bytes.load_u64_le(header,8)
+    if n > 10000000 || 24+8*n > len { fail std.Malformed { at: 8 } }
+    n
+}
+
+pub fn adjacent(data: Vec<u8>, src: u64, at: u64) -> Vec<u64> fails { std.Malformed } {
+    let n = count(data.view_of(),data.len())?
+    if src >= n { return [] }
+    let lo = std.bytes.load_u64_le(data.view_of(),16+src*8)
+    let hi = std.bytes.load_u64_le(data.view_of(),24+src*8)
+    if lo < 24+8*n || hi < lo || hi > data.len() { fail std.Malformed { at: lo } }
+    decode(data[lo..hi],at)?
+}
+
+pub fn disk(file: str, src: u64, at: u64) -> Vec<u64> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let fd = std.sys.Fs.open(file,.Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let len = std.sys.Fs.stat_fd(fd)?.len
+    let h = std.sys.Fs.read_exact_at(fd,0,16)?
+    let n = count(h.view_of(),len)?
+    if src >= n { return [] }
+    let offsets = std.sys.Fs.read_exact_at(fd,16+8*src,16)?
+    let lo = std.bytes.load_u64_le(offsets.view_of(),0)
+    let hi = std.bytes.load_u64_le(offsets.view_of(),8)
+    if lo < 24+8*n || hi < lo || hi > len || hi-lo > 268435456 { fail std.Malformed { at: lo } }
+    let row = std.sys.Fs.read_exact_at(fd,lo,hi-lo)?
+    decode(row.view_of(),at)?
+}
+
+pub fn walk(data: Vec<u8>, root: u64, hops: u64, at: u64, target: Option<u64>) -> Vec<u64> fails { std.Malformed } {
+    let queue: Vec<u64> = [root]
+    let parents: Map<u64,u64> = Map.new()
+    parents.insert(root,root)
+    let i: u64 = 0
+    let depth: u64 = 0
+    while i < queue.len() {
+        let stop = queue.len()
+        while i < stop {
+            let cur = queue[i]
+            i += 1
+            if target == .Some(cur) {
+                let path: Vec<u64> = [cur]
+                let v = cur
+                while v != root {
+                    v = parents.get_cloned(v) ?? root
+                    path.push(v)
+                }
+                path.reverse()
+                return path
+            }
+            if depth < hops {
+                for v in adjacent(data,cur,at)? {
+                    if !parents.contains(v) {
+                        parents.insert(v,cur)
+                        queue.push(v)
+                    }
+                }
+            }
+        }
+        depth += 1
+    }
+    if target == .None { queue } else { [] }
+}
+
+test "temporal CSR paths and bounds" {
+    let arcs: Vec<Arc> = [Arc { src: 1,dst: 300,start: 1,end: 0 },Arc { src: 0,dst: 1,start: 0,end: 0 },Arc { src: 0,dst: 300,start: 2,end: 4 }]
+    let buf = compress(mut arcs,2)?
+    assert adjacent(buf,0,2)? == [1,300]
+    assert walk(buf,0,2,4,.Some(300))? == [0,1,300]
+    assert walk(buf,0,1,4,.None)? == [0,1]
+    assert walk(buf,0,1,4,.Some(300))? == []
+    assert (decode([128],0) ?? [7]) == [7]
+}
+
+pub fn csr_cli(a: Vec<str>) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    if a.len() == 4 && a[1] == "build" {
+        if std.sys.Fs.exists(a[3])? { return "" }
+        let text = std.sys.Fs.read_text(a[2])?
+        let arcs: Vec<Arc> = []
+        let n: u64 = 0
+        for line in std.text.split(text,"\n") {
+            if line == "" { continue }
+            let f = std.text.split_whitespace(line)
+            if f.len() != 4 { return "" }
+            let src = std.num.parse_u64(f[0])?
+            if src >= 10000000 { return "" }
+            if src >= n { n = src+1 }
+            arcs.push(Arc { src: src,dst: std.num.parse_u64(f[1])?,start: std.num.parse_u64(f[2])?,end: std.num.parse_u64(f[3])? })
+        }
+        let data = compress(mut arcs,n)?
+        std.sys.Fs.write_atomic(a[3],data.view_of())?
+        return "edges=${arcs.len()} rows=$n bytes=${data.len()}"
+    }
+    if a.len() != 5 && a.len() != 6 { return "" }
+    let src = std.num.parse_u64(a[3])?
+    let at = std.num.parse_u64(a[4])?
+    if a[1] == "disk" { return std.json.encode(disk(a[2],src,at)?) }
+    let bytes = std.sys.Fs.read(a[2])?
+    if a[1] == "ram" { return std.json.encode(adjacent(bytes,src,at)?) }
+    if a.len() != 6 { return "" }
+    let arg = std.num.parse_u64(a[5])?
+    if a[1] == "bfs" { return std.json.encode(walk(bytes,src,arg,at,.None)?) }
+    if a[1] == "path" { return std.json.encode(walk(bytes,src,std.u64.MAX,at,.Some(arg))?) }
+    ""
+}

@@ -1,0 +1,87 @@
+namespace memless
+
+// Local HTTP/1.1 adapter. One bounded Content-Length request per connection.
+pub fn api_call(db: str, route: str, body: str) -> str needs { std.sys.Fs } {
+    let obj = std.json.Value.parse(body) ?? { return "" }
+    if route == "/remember" {
+        let text = field(obj,"text")
+        let status = execute([db.clone(),"remember",text.clone()]) ?? { return "" }
+        if status != "OK" { return "" }
+        let n: u64 = if parse_fact(text) is .Some(_) { 1 } else { 0 }
+        return "{\"edges_created\":$n,\"stored\":true}"
+    }
+    let op = match route {
+        "/ask" => "ask",
+        "/path" => "path",
+        "/neighbors" => "neighbors",
+        "/trace" => "trace",
+        "/link" => "link",
+        "/unlink" => "unlink",
+        "/stats" => "stats",
+        _ => "",
+    }
+    if op == "" { return "" }
+    let a: Vec<str> = [db.clone(),op.clone()]
+    if op == "ask" {
+        a.push(field(obj,"question"))
+    } else if op != "stats" {
+        a.push(field(obj,"source"))
+        if op != "neighbors" && op != "trace" { a.push(field(obj,"target")) }
+    }
+    let value = execute(a) ?? { return "" }
+    if op == "ask" { return "{\"answer\":${std.json.encode(value)}}" }
+    "{\"result\":${std.json.encode(value)}}"
+}
+
+priv fn http_request(fd: std.os.Fd, db: str) -> str needs { std.sys.Net, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let buf = std.bytes.Bytes.new()
+    let mut_at: u64 = 0
+    let head: u64 = 0
+    while head == 0 {
+        if buf.len() >= 16384 { return "" }
+        if std.sys.Net.recv_upto(fd,mut buf,16384-buf.len())? == 0 { return "" }
+        while mut_at+4 <= buf.len() {
+            if buf.byte(mut_at) == 13 && buf.byte(mut_at+1) == 10 && buf.byte(mut_at+2) == 13 && buf.byte(mut_at+3) == 10 {
+                head = mut_at+4
+                break
+            }
+            mut_at += 1
+        }
+    }
+    let headers = std.text.split(buf.view_of()[0..head].to_str()?,"\r\n")
+    let request = std.text.split(headers[0]," ")
+    if request.len() != 3 { return "" }
+    if request[0] == "GET" && request[1] == "/health" { return "{\"status\":\"ok\"}" }
+    if request[0] != "POST" { return "" }
+    let size: u64 = 0
+    let json = false
+    for line in headers {
+        let h = std.text.lower(line)
+        if std.text.starts_with(h,"transfer-encoding:") || std.text.starts_with(h,"origin:") { return "" }
+        if std.text.starts_with(h,"content-type: application/json") { json = true }
+        if std.text.starts_with(h,"content-length:") {
+            if size != 0 { return "" }
+            size = std.num.parse_u64(std.text.trim(h[15..h.len()])) ?? { return "" }
+        }
+    }
+    if !json || size == 0 || size > 1048576 { return "" }
+    while buf.len() < head+size {
+        if std.sys.Net.recv_upto(fd,mut buf,head+size-buf.len())? == 0 { return "" }
+    }
+    if buf.len() != head+size { return "" }
+    let text = buf.to_str()?
+    api_call(db,request[1],text[head..text.len()].clone())
+}
+
+pub fn http_server(db: str, port: u16) needs { std.sys.Net, std.sys.Fs } fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(port),std.sys.ListenOptions {})?
+    defer std.sys.Net.close_quiet(move listener)
+    while true {
+        let fd = std.sys.Net.accept(listener)?
+        let result = http_request(fd,db) ?? ""
+        let status = if result == "" { "400 Bad Request" } else { "200 OK" }
+        let response = "HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${result.len()}\r\nConnection: close\r\n\r\n$result"
+        std.sys.Net.send(fd,std.bytes.of_str(response).view_of()) ?? ()
+        std.sys.Net.close_quiet(move fd)
+    }
+}

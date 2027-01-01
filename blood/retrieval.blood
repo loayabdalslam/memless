@@ -1,0 +1,95 @@
+namespace memless
+
+// Sparse cosine retrieval over unit-length binary TF-IDF vectors.
+pub fn weight(total: u64, freq: u64) -> f64 {
+    1.0 + std.f64.ln((total.to_f64()+1.0)/(freq.to_f64()+1.0))
+}
+
+pub fn norms(g: Graph) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for row in g.rows {
+        let seen: Map<str,bool> = Map.new()
+        let sum: f64 = 0.0
+        for word in tokens(row) {
+            if seen.contains(word) { continue }
+            seen.insert(word.clone(),true)
+            if g.postings.get_view(word) is .Some(ids) {
+                let w = weight(g.rows.len(),ids.len())
+                sum += w*w
+            }
+        }
+        out.push(std.f64.sqrt(sum))
+    }
+    out
+}
+
+pub fn retrieve(g: Graph, lengths: Vec<f64>, q: str, mut scores: Vec<f64>, mut touched: Vec<u64>) -> str {
+    let best: f64 = 0.0
+    let winner: u64 = 0
+    let seen: Map<str,bool> = Map.new()
+    for term in tokens(q) {
+        if seen.contains(term) { continue }
+        seen.insert(term.clone(),true)
+        if g.postings.get_view(term) is .Some(ids) {
+            let w = weight(g.rows.len(),ids.len())
+            for id in ids {
+                if scores[id] == 0.0 { touched.push(id) }
+                scores[id] += w*w
+            }
+        }
+    }
+    for id in touched {
+        let s = scores[id]/lengths[id]
+        scores[id] = 0.0
+        if s > best || (s == best && id > winner) {
+            best = s
+            winner = id
+        }
+    }
+    touched.clear()
+    if best == 0.0 { "" } else { g.rows[winner].clone() }
+}
+
+pub fn compare_sparse(g: Graph) -> str needs { std.sys.Clock } {
+    let lengths = norms(g)
+    let scores: Vec<f64> = Vec.filled(g.rows.len(),0.0)
+    let touched: Vec<u64> = []
+    let gloss: Vec<u64> = []
+    for i in 0..g.rows.len() {
+        if std.text.contains(g.rows[i],"\tkDefinition\t") {
+            let fields = std.text.split(g.rows[i],"\t")
+            let t = tokens(fields[2])
+            if t.len() >= 5 && !std.text.contains(fields[2],"U+") { gloss.push(i) }
+        }
+    }
+    if gloss.len() < 212 { return "FAIL" }
+    let out = "operation,samples,p50_ns,p95_ns,p99_ns\n"
+    for mode in 0..2 {
+        let fast: Vec<u64> = []
+        let baseline: Vec<u64> = []
+        let hits: Vec<u64> = [0,0]
+        for j in 0..212 {
+            let i = if mode == 0 { (j*7919+12345)%1000000 } else { gloss[j*gloss.len()/212] }
+            let fields = std.text.split(g.rows[i],"\t")
+            let q = if mode == 0 { "${fields[0]} ${fields[1]}" } else {
+                let t = tokens(fields[2])
+                "${t[0]} ${t[2]} ${t[4]}"
+            }
+            for k in 0..2 {
+                let idx = (j+k)%2
+                let t = std.sys.Clock.now()
+                let result = if idx == 0 { ask(g,q) } else { retrieve(g,lengths,q,mut scores,mut touched) }
+                let elapsed = std.sys.Clock.now()-t
+                if j >= 12 {
+                    if result == g.rows[i] { hits[idx] += 1 }
+                    if idx == 0 { fast.push(elapsed) } else { baseline.push(elapsed) }
+                }
+            }
+        }
+        let label = if mode == 0 { "key" } else { "gloss" }
+        out.push(report("memless_$label",mut fast))
+        out.push(report("tfidf_$label",mut baseline))
+        out.push("# top1=${hits[0]},${hits[1]}\n")
+    }
+    out
+}

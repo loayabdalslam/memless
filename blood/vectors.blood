@@ -1,0 +1,53 @@
+namespace memless
+
+// Deterministic signed random features, L2 normalized. No model downloads.
+@overflow(wrap)
+pub fn embed(text: str) -> Vec<f32> {
+    let v: Vec<f32> = Vec.filled(64,0.0)
+    for term in tokens(text) {
+        let h = std.hash.fnv1a(std.bytes.of_str(term).view_of())
+        h = (h ^ (h >> 30)) * 13787848793156543929
+        h = (h ^ (h >> 27)) * 10723151780598845931
+        h = h ^ (h >> 31)
+        for i in 0..64 {
+            if (h & 1) == 1 { v[i] += 1.0 } else { v[i] -= 1.0 }
+            h = h >> 1
+        }
+    }
+    let norm: f32 = 0.0
+    for val in v { norm += val * val }
+    if norm > 0.0 {
+        let scale = 1.0 / std.f32.sqrt(norm)
+        for i in 0..64 { v[i] *= scale }
+    }
+    v
+}
+
+pub fn matrix(g: Graph) -> Vec<f32> {
+    let data: Vec<f32> = []
+    for row in g.rows {
+        for val in embed(row) { data.push(val) }
+    }
+    data
+}
+
+pub fn nearest(g: Graph, data: Vec<f32>, q: str) -> str {
+    if data.len() != 64*g.rows.len() { return "" }
+    let v = embed(q)
+    let best: f32 = 0.0
+    let winner: u64 = 0
+    for i in 0..g.rows.len() {
+        let score: f32 = 0.0
+        for j in 0..64 { score += v[j]*data[64*i+j] }
+        if score >= best {
+            best = score
+            winner = i
+        }
+    }
+    if best == 0.0 { "" } else { g.rows[winner].clone() }
+}
+
+test "vector self retrieval" {
+    let g = replay("remember\tred fox\nremember\tgreen tree\n",2)
+    assert nearest(g,matrix(g),"red fox") == "red fox"
+}

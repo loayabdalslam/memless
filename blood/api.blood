@@ -1,0 +1,40 @@
+namespace memless
+
+// Local CGI handler. The database path is supplied by the host, never the caller.
+pub fn cgi(file: str) needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let method = std.sys.Env.var_non_empty("REQUEST_METHOD") ?? ""
+    let route = std.sys.Env.var_non_empty("PATH_INFO") ?? ""
+    let header = "Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n"
+    let bad = "Status: 400 Bad Request\r\n$header{\"error\":\"Invalid request\"}\n"
+    if method != "POST" || std.sys.Env.var_non_empty("CONTENT_TYPE") != .Some("application/json") {
+        std.sys.Stdio.write_out(bad)?
+        return
+    }
+    let body = std.sys.Stdio.read_all_bytes(1048576)?.to_str()?
+    let args: Vec<str> = std.json.decode(body) ?? {
+        std.sys.Stdio.write_out(bad)?
+        return
+    }
+    let op = match route {
+        "/ask" => "ask",
+        "/path" => "path",
+        "/neighbors" => "neighbors",
+        "/remember" => "remember",
+        "/link" => "link",
+        "/unlink" => "unlink",
+        "/stats" => "stats",
+        "/vector" => "vector",
+        _ => "",
+    }
+    let a: Vec<str> = [file.clone(),op]
+    for arg in args { a.push(arg.clone()) }
+    let result = execute(a) ?? {
+        std.sys.Stdio.write_out(bad)?
+        return
+    }
+    if result == "" {
+        std.sys.Stdio.write_out("Status: 404 Not Found\r\n$header{\"result\":null}\n")?
+    } else {
+        std.sys.Stdio.write_out("$header{\"result\":${std.json.encode(result)}}\n")?
+    }
+}

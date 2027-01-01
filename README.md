@@ -1,3 +1,13 @@
+# Memless
+
+[Blood implementation](blood/README.md) · [One-million-record benchmarks](blood/results/README.md) · [Original Python and Rust release](#original-release)
+
+The Blood implementation adds local TCP replication, on-disk compressed temporal graphs, scoped notes and quantized search. Build it independently from `blood/`. It uses a separate database format. See [compatibility](blood/README.md#compatibility) before switching.
+
+In three runs on one million real Unihan records, median key lookup was 10.876 µs with 200/200 correct rows. For definition fragments, Memless found 122/200 and TF-IDF found 125/200. These tests measure retrieval only.
+
+## Original release
+
 
 
 

@@ -1,0 +1,5 @@
+Package {
+    name: "memless"
+    version: "0.1.0"
+    entry: "memless.main"
+}

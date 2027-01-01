@@ -1,8 +1,0 @@
-name = "memless"
-compatibility_date = "2026-12-01"
-routes = [
-  { pattern = "memless.racore.xyz", custom_domain = true }
-]
-
-[assets]
-directory = "./landing"

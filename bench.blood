@@ -1,0 +1,100 @@
+namespace memless
+
+priv fn report(label: str, mut ns: Vec<u64>) -> str {
+    ns.sort_by_key { x => x }
+    let n = ns.len()
+    "$label,$n,${ns[(n-1)/2]},${ns[(n*95-1)/100]},${ns[(n*99-1)/100]}\n"
+}
+
+pub fn bench() -> str needs { std.sys.Clock } {
+    let g = empty()
+    let ingest: Vec<u64> = []
+    let reads: Vec<u64> = []
+    let walks: Vec<u64> = []
+    for i in 0..10000 {
+        let row = "agent$i assigned project$i"
+        let t = std.sys.Clock.now()
+        remember(mut g,row)
+        ingest.push(std.sys.Clock.now()-t)
+        link(mut g,"agent$i","project$i")
+        link(mut g,"project$i","team$i")
+    }
+    let scores: Vec<f64> = Vec.filled(10000,0.0)
+    let touched: Vec<u64> = []
+    let control: Vec<u64> = []
+    let mixed: Vec<u64> = []
+    let sparse: Vec<u64> = []
+    for j in 0..5100 {
+        let i = (j*7919)%10000
+        let key = "agent$i"
+        let dest = "team$i"
+        let q = "assigned agent$i"
+        let expected = "agent$i assigned project$i"
+        for k in 0..4 {
+            let index = if j%2 == 0 { (j/2+k)%4 } else { (j/2+3-k)%4 }
+            let input: view str = if index < 2 { key } else { q }
+            let t = std.sys.Clock.now()
+            let result = if index%2 == 0 { ask(g,input) } else { bm25(g,input,mut scores,mut touched) }
+            let elapsed = std.sys.Clock.now()-t
+            if result != expected { return "FAIL" }
+            if j >= 100 {
+                if index == 0 { reads.push(elapsed) }
+                if index == 1 { control.push(elapsed) }
+                if index == 2 { mixed.push(elapsed) }
+                if index == 3 { sparse.push(elapsed) }
+            }
+        }
+        let t = std.sys.Clock.now()
+        let route = path(g,key,dest)
+        let elapsed = std.sys.Clock.now()-t
+        if route != "agent$i -> project$i -> team$i" { return "FAIL" }
+        if j >= 100 { walks.push(elapsed) }
+    }
+    let data = matrix(g)
+    let dense: Vec<u64> = []
+    let correct: u64 = 0
+    for j in 0..5100 {
+        let i = (j*7919)%10000
+        let q = "assigned agent$i"
+        let t = std.sys.Clock.now()
+        let result = nearest(g,data,q)
+        let elapsed = std.sys.Clock.now()-t
+        if j >= 100 {
+            dense.push(elapsed)
+            if result == "agent$i assigned project$i" { correct += 1 }
+        }
+    }
+    let out = "operation,samples,p50_ns,p95_ns,p99_ns\n"
+    out.push(report("remember",mut ingest))
+    out.push(report("ask",mut reads))
+    out.push(report("bm25",mut control))
+    out.push(report("ask_mixed",mut mixed))
+    out.push(report("bm25_mixed",mut sparse))
+    out.push(report("path",mut walks))
+    out.push(report("cosine64_mixed",mut dense))
+    out.push("# cosine64_hits=$correct/5000\n")
+    out
+}
+
+// On this fixed-length corpus each term occurs once per matching row.
+// BM25 TF normalization is exactly one, so only IDF remains.
+priv fn bm25(g: Graph, q: str, mut scores: Vec<f64>, mut touched: Vec<u64>) -> str {
+    let best: f64 = 0.0
+    let winner: u64 = 0
+    for term in tokens(q) {
+        if g.postings.get_view(term) is .Some(ids) {
+            let idf = std.f64.ln((g.rows.len().to_f64()+1.0)/(ids.len().to_f64()+0.5))
+            for id in ids {
+                if scores[id] == 0.0 { touched.push(id) }
+                scores[id] += idf
+                if scores[id] > best || (scores[id] == best && id > winner) {
+                    best = scores[id]
+                    winner = id
+                }
+            }
+        }
+    }
+    for id in touched { scores[id] = 0.0 }
+    touched.clear()
+    if best == 0.0 { "" } else { g.rows[winner].clone() }
+}

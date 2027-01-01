@@ -1,0 +1,73 @@
+namespace memless
+
+priv fn field(obj: std.json.Value, key: str) -> str {
+    if obj.get_view(key) is .Some(v) { return v.as_str() ?? "" }
+    ""
+}
+
+priv fn rpc(mut graph: Graph, file: str, line: str) -> str needs { std.sys.Fs } {
+    let msg = std.json.Value.parse(line) ?? { return "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Invalid JSON\"}}" }
+    let .Some(id) = msg.get_view("id") else { return "" }
+    let prefix = "{\"jsonrpc\":\"2.0\",\"id\":${id.encode()},"
+    let method = field(msg,"method")
+    let result = if method == "initialize" {
+        "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"memless\",\"version\":\"0.1.0\"}}"
+    } else if method == "tools/list" {
+        "{\"tools\":[{\"name\":\"ask\",\"description\":\"Return the highest overlap memory\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"remember\",\"description\":\"Store a single line\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}},{\"name\":\"link\",\"description\":\"Add a directed edge\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"unlink\",\"description\":\"Remove a directed edge\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"path\",\"description\":\"Find a shortest directed path\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"}},\"required\":[\"source\",\"target\"]}},{\"name\":\"neighbors\",\"description\":\"List outgoing neighbors\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}}]}"
+    } else if method == "ping" {
+        "{}"
+    } else if method == "tools/call" {
+        let invalid = "$prefix\"error\":{\"code\":-32602,\"message\":\"Invalid parameters\"}}"
+        let .Some(params) = msg.get_view("params") else { return invalid }
+        let .Some(args) = params.get_view("arguments") else { return invalid }
+        let op = field(params,"name")
+        let a: Vec<str> = [file.clone(),op.clone()]
+        if op == "ask" || op == "remember" || op == "neighbors" {
+            a.push(field(args,"text"))
+        } else if op == "path" || op == "link" || op == "unlink" {
+            a.push(field(args,"source"))
+            a.push(field(args,"target"))
+        } else { return invalid }
+        let s = if op == "ask" || op == "path" || op == "neighbors" {
+            query(graph,a,1)
+        } else {
+            let status = execute(a) ?? { return invalid }
+            if status != "OK" { return invalid }
+            if op == "remember" { remember(mut graph,a[2]) }
+            if op == "link" { link(mut graph,a[2],a[3]) }
+            if op == "unlink" { graph = load_graph(file) ?? { return invalid } }
+            status
+        }
+        "{\"content\":[{\"type\":\"text\",\"text\":${std.json.encode(s)}}]}"
+    } else {
+        return "$prefix\"error\":{\"code\":-32601,\"message\":\"Unknown method\"}}"
+    }
+    "$prefix\"result\":$result}"
+}
+
+pub fn serve(file: str) needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let graph = load_graph(file)?
+    let buf = std.bytes.Bytes.new()
+    let line = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {
+        for i in 0..buf.len() {
+            let ch = buf.byte(i)
+            if ch == 10 {
+                let response = rpc(mut graph,file,line.to_str()?)
+                if response != "" { std.sys.Stdio.write_out("$response\n")? }
+                line.clear()
+            } else {
+                if line.len() >= 1048576 { return }
+                line.push_byte(ch)
+            }
+        }
+        buf.clear()
+    }
+}
+
+priv fn load_graph(file: str) -> Graph needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists(file)? { return empty() }
+    let data = std.sys.Fs.read_text(file)?
+    if !valid(data) { fail std.Malformed { at: 0 } }
+    replay(data[9..data.len()].clone(),std.u64.MAX)
+}

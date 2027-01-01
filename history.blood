@@ -1,0 +1,35 @@
+namespace memless
+
+pub fn valid(data: str) -> bool {
+    if !std.text.starts_with(data,"MEMLESS1\n") || !std.text.ends_with(data,"\n") { return false }
+    let lines = std.text.split(data,"\n")
+    for i in 1..lines.len()-1 {
+        let f = std.text.split(lines[i],"\t")
+        for field in f { if field == "" { return false } }
+        if f.len() == 2 && f[0] == "remember" { continue }
+        if f.len() == 3 && (f[0] == "link" || f[0] == "unlink") { continue }
+        return false
+    }
+    true
+}
+
+// Refuse divergent histories instead of silently dropping intervening writes.
+pub fn branch(a: Vec<str>, data: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if a[1] == "fork" {
+        if std.sys.Fs.exists(a[2])? { return "" }
+        std.sys.Fs.write_atomic(a[2],std.bytes.of_str(data).view_of())?
+    } else {
+        let other = std.sys.Fs.read_text(a[2])?
+        if !valid(other) || !std.text.starts_with(other,data) { return "" }
+        std.sys.Fs.write_atomic(a[0],std.bytes.of_str(other).view_of())?
+    }
+    "OK"
+}
+
+test "reject damaged journals" {
+    assert valid("MEMLESS1\nremember\tEgypt\n")
+    assert !valid("MEMLESS1\nremember\tEgypt")
+    assert !valid("MEMLESS1\nlink\ta\n")
+    assert !valid("MEMLESS1\nremember\t\n")
+    assert !valid("other")
+}
